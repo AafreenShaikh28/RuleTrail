@@ -6,6 +6,7 @@
 <title>RuleTrail — federated vectorless search for the open agentic web</title>
 <meta name="description" content="Ask a question across independently published rulebooks. RuleTrail reads only the sections it needs, from publishers you allow, and checks every quote.">
 <link rel="agent-manifest" href="./agent-manifest.json">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assistant.css">
 <link rel="stylesheet" href="app.css">
 <script type="module" src="site.js"></script>
@@ -39,29 +40,27 @@
     </div>
   </section>
 
-  <section class="panel map" aria-labelledby="map-heading">
-    <div class="panel-head">
-      <h2 id="map-heading">Retrieval map</h2>
-      <p id="map-summary" class="map-summary"></p>
-    </div>
-    <ul class="legend" aria-label="Legend">
-      <li class="status-cited">Cited</li><li class="status-verified">Read, hash verified</li>
-      <li class="status-failed">Failed check</li><li class="status-selected">Selected</li>
-      <li class="status-inspected">Opened</li><li class="status-dead-end">Dead end</li>
-      <li class="status-listed">Seen as summary</li><li class="status-unseen">Not looked at</li>
-      <li class="legend-edge">Cross-reference followed</li>
-    </ul>
-    <div id="tree-map" class="tree-map-wrap"></div>
-    <section class="replay" aria-labelledby="replay-heading">
-      <h3 id="replay-heading">Retrieval trail</h3>
+  <div class="results">
+    <section class="panel map" aria-labelledby="map-heading">
+      <div class="panel-head">
+        <h2 id="map-heading">Retrieval map</h2>
+        <p id="map-summary" class="map-summary"></p>
+      </div>
+      <ul id="map-legend" class="legend" aria-label="Map legend"></ul>
+      <div id="tree-map" class="tree-map-wrap"></div>
+      <div id="map-text" class="visually-hidden"></div>
+    </section>
+
+    <section class="panel answer" aria-labelledby="answer-heading">
+      <h2 id="answer-heading" tabindex="-1">Answer</h2>
+      <div id="answer-card" class="answer-card"></div>
+    </section>
+
+    <section class="panel trail" aria-labelledby="trail-heading">
+      <h2 id="trail-heading">Retrieval trail</h2>
       <div id="timeline"></div>
     </section>
-  </section>
-
-  <section class="panel answer" aria-labelledby="answer-heading">
-    <h2 id="answer-heading">Verified answer</h2>
-    <div id="answer-card" class="answer-card"></div>
-  </section>
+  </div>
 </main>
 <footer class="site-foot">
   <p>RuleTrail is an open agentic website (Open Agentic Web MVP profile 0.3). Its agent network and every publisher's network are public:

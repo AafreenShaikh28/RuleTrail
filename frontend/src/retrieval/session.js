@@ -5,8 +5,11 @@
 // records events, and returns plain data for the model.
 //
 // Flow for one question:
-//   startQuestion → (consent) → fetchIndex → listChildren … → readSections / followRef
-//   → verifyQuotes → submitAnswer (in the actions module)
+//   startQuestion → (consent, which loads the allowed indexes) → listChildren …
+//   → readSections / followRef → submitAnswer (re-verifies quotes, in the actions module)
+//
+// What goes back to the model is kept small (outlines, not page ranges; no hashes),
+// because free models have small rate limits and every token counts.
 
 import { sectionHash } from "../verification/canonical.js";
 import { isVerified, verifyQuote } from "../verification/quoteVerifier.js";
@@ -38,7 +41,7 @@ export class RetrievalSession {
 
   source(id) {
     const source = this.sources.get(id);
-    if (!source) throw new Error(`Unknown source "${id}". Use ids from website_list_sources.`);
+    if (!source) throw new Error(`Unknown source "${id}". Use ids from RuleTrail's directory.`);
     return source;
   }
 
@@ -56,22 +59,41 @@ export class RetrievalSession {
 
   requireIndex(sourceId) {
     const index = this.indexes.get(sourceId);
-    if (!index) throw new Error(`The index of "${sourceId}" is not loaded. Call website_fetch_index first.`);
+    if (!index) throw new Error(`The index of "${sourceId}" is not loaded; the visitor may not have allowed it.`);
     return index;
   }
 
+  // One node for the model: no pages or hashes (pages come with the section text).
   static brief(node) {
-    return { id: node.id, title: node.title, summary: node.summary, pages: node.pages, child_count: node.children.length };
+    const brief = { id: node.id, title: node.title, summary: node.summary };
+    if (node.children.length) brief.subsections = node.children.length;
+    return brief;
+  }
+
+  // Top level with summaries, one level below by title, so a scout can usually plan
+  // without opening branches one by one.
+  static outline(node) {
+    return { id: node.id, title: node.title, summary: node.summary,
+      subsections: node.children.map((c) => (c.children.length ? { id: c.id, title: c.title, more: c.children.length } : { id: c.id, title: c.title })) };
   }
 
   // ---- question lifecycle --------------------------------------------------
 
   startQuestion(question) {
     this.questionCount += 1;
-    this.question = { id: this.questionCount, text: String(question).slice(0, 2000) };
+    this.question = { id: this.questionCount, text: String(question).slice(0, 2000), submissions: 0 };
     this.budget = { limit: DEFAULT_SECTION_BUDGET, used: 0 };
     this.events.add("question_started", { question: this.question.text, question_id: this.question.id });
     return this.listSources();
+  }
+
+  // Start a question unless this exact one is the current question and nothing has been
+  // shown for it yet (the consent dialog starts it before the action runs).
+  ensureQuestion(question) {
+    const text = String(question).slice(0, 2000);
+    if (this.question?.text === text && !this.question.submissions) return this.question;
+    this.startQuestion(text);
+    return this.question;
   }
 
   listSources() {
@@ -123,13 +145,10 @@ export class RetrievalSession {
   indexSummary(sourceId) {
     const { publisher, tree, authority } = this.requireIndex(sourceId);
     return {
-      source: sourceId,
-      publisher: publisher.publisher.name, jurisdiction: publisher.publisher.jurisdiction,
-      document: { title: publisher.document.title, version: publisher.document.version,
-        effective_date: publisher.document.effective_date, synthetic: publisher.document.synthetic === true },
-      terms: publisher.terms.license,
-      declared_authority: authority.relations.map((r) => ({ type: r.type, target_publisher: r.target_publisher, topic: r.topic })),
-      section_count: tree.section_count, top_level: tree.nodes.map(RetrievalSession.brief),
+      ok: true, source: sourceId,
+      document: `${publisher.document.title}, version ${publisher.document.version}, effective ${publisher.document.effective_date}${publisher.document.synthetic === true ? " (synthetic)" : ""}`,
+      declared_authority: authority.relations.map((r) => `${r.type} ${r.target_publisher}${r.topic ? ` on ${r.topic}` : ""}`),
+      sections: tree.nodes.map(RetrievalSession.outline),
     };
   }
 
@@ -154,8 +173,10 @@ export class RetrievalSession {
     for (const item of items.slice(0, MAX_SECTIONS_PER_CALL)) {
       results.push(await this.readOne(item.source, item.section_id, reason));
     }
-    return { note: UNTRUSTED_NOTE, sections: results, skipped: items.slice(MAX_SECTIONS_PER_CALL),
-      budget: { used: this.budget.used, limit: this.budget.limit } };
+    const result = { note: UNTRUSTED_NOTE, sections: results, budget: `${this.budget.used} of ${this.budget.limit} sections used` };
+    const skipped = items.slice(MAX_SECTIONS_PER_CALL);
+    if (skipped.length) result.skipped = skipped;
+    return result;
   }
 
   async readOne(sourceId, sectionId, reason) {
@@ -205,12 +226,13 @@ export class RetrievalSession {
   }
 
   sectionForModel(record) {
-    return {
-      source: record.source, section_id: record.section_id, ok: true, integrity: "verified",
-      title: record.title, path: record.path, pages: record.pages, text: record.text,
-      references: record.refs_out.map((r) => ({ ref_id: r.id, mentions: r.text, kind: r.kind,
-        target_publisher: r.target_publisher, target_section: r.target_section, status: r.status })),
-    };
+    const section = { source: record.source, section_id: record.section_id, ok: true,
+      title: record.title, pages: record.pages, text: record.text };
+    if (record.refs_out.length) {
+      section.references = record.refs_out.map((r) => ({ ref_id: r.id, mentions: r.text, kind: r.kind,
+        target: r.kind === "internal" ? r.target_section : `${r.target_publisher} ${r.target_section}`, status: r.status }));
+    }
+    return section;
   }
 
   // ---- references ----------------------------------------------------------

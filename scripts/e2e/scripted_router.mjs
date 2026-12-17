@@ -26,6 +26,8 @@ const PLAN = [
   { source: "fernhill-weekend-markets", section_id: "s3.2", reason: "city rule for food vendors" },
   { source: "fernhill-weekend-markets", section_id: "s4.1", reason: "market hours" },
 ];
+// RuleTrail's directory (the navigator gets it in its instructions, not from a tool).
+const SOURCES = ["brightwater-cottage-food", "alder-county-food-code", "fernhill-weekend-markets"];
 // The two provisions the scripted writer reports as a conflict.
 const CONFLICT = [
   { source: "brightwater-cottage-food", section_id: "s1.3" },
@@ -96,11 +98,9 @@ function navigator(messages) {
   const calls = history(messages);
   const done = (name) => calls.find((c) => c.name === name);
   const question = userText(messages);
-  if (!done("website_list_sources")) return { tools: [toolCall("website_list_sources", { question })] };
   if (!done("website_request_source_access")) {
-    const sources = (findKey(done("website_list_sources").json, "sources") || []).map((s) => s.id);
     return { tools: [toolCall("website_request_source_access", {
-      sources, reason: "These state, county and city rulebooks may each regulate selling home-made food at a market.", section_budget: 12 })] };
+      question, sources: SOURCES, reason: "These state, county and city rulebooks may each regulate selling home-made food at a market.", section_budget: 12 })] };
   }
   const access = done("website_request_source_access").json || {};
   const allowed = findKey(access, "allowed") || [];
@@ -118,13 +118,10 @@ function sourceScout(messages) {
   const calls = history(messages);
   const allowed = PLAN.map((p) => p.source).filter((s, i, all) => all.indexOf(s) === i && userText(messages).includes(s));
   if (!calls.some((c) => c.name === "website_fetch_index")) {
-    return { tools: allowed.map((source) => toolCall("website_fetch_index", { source })) };
-  }
-  if (!calls.some((c) => c.name === "website_list_children")) {
-    // Open the branches the plan needs, and one that turns out to be a dead end.
-    const opens = [["brightwater-cottage-food", "s3"], ["brightwater-cottage-food", "s4"], ["alder-county-food-code", "s5"],
-      ["fernhill-weekend-markets", "s3"], ["alder-county-food-code", "s6.1"]].filter(([s]) => allowed.includes(s));
-    return { tools: opens.map(([source, node_id]) => toolCall("website_list_children", { source, node_id })) };
+    // One turn: the outline of every allowed source, and (in parallel, since consent
+    // already loaded the indexes) one branch that turns out to be a dead end.
+    const probe = allowed.includes("alder-county-food-code") ? [toolCall("website_list_children", { source: "alder-county-food-code", node_id: "s6.1" })] : [];
+    return { tools: [toolCall("website_fetch_index", { sources: allowed }), ...probe] };
   }
   const plan = PLAN.filter((p) => allowed.includes(p.source));
   return { text: `(Scripted test reply) Reading plan:\n${plan.map((p) => `- ${p.source} ${p.section_id}: ${p.reason}`).join("\n")}\nDead end: alder-county-food-code s6.1 (Inspection) has no subsections and is not relevant.` };
@@ -169,13 +166,8 @@ function answerWriter(messages) {
   const [a, b] = CONFLICT.map((p) => cite(p.source, p.section_id));
   const conflicts = a && b ? [{ topic: "Whether a county permit is needed for cottage food at events", a, b }] : [];
 
-  if (!calls.some((c) => c.name === "website_verify_quotes")) {
-    const quotes = claims.flatMap((c) => c.citations).filter(Boolean);
-    return { tools: [toolCall("website_verify_quotes", { quotes: quotes.length ? quotes : [{ source: "none", section_id: "none", quote: "no evidence was given" }] })] };
-  }
-  if (conflicts.length && !calls.some((c) => c.name === "website_apply_authority")) {
-    return { tools: [toolCall("website_apply_authority", { a: CONFLICT[0], b: CONFLICT[1] })] };
-  }
+  // The scripted writer submits once and does not use the offered revision, so the
+  // PLANTED quote stays on the card as not verified.
   if (!calls.some((c) => c.name === "website_submit_answer")) {
     return { tools: [toolCall("website_submit_answer", {
       status: claims.length ? "partial" : "not_found",
@@ -188,7 +180,7 @@ function answerWriter(messages) {
 }
 
 const AGENTS = [
-  ["website_list_sources", "navigator", navigator],
+  ["website_request_source_access", "navigator", navigator],
   ["website_fetch_index", "source_scout", sourceScout],
   ["website_read_sections", "section_reader", sectionReader],
   ["website_submit_answer", "answer_writer", answerWriter],
