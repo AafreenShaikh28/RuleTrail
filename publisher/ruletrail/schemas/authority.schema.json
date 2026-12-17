@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ruletrail/authority.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "publisher_id",
+    "jurisdiction",
+    "document",
+    "relations",
+    "statement"
+  ],
+  "properties": {
+    "format": {
+      "const": "ruletrail-authority/1"
+    },
+    "publisher_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+    },
+    "jurisdiction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "name"
+      ],
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": [
+            "national",
+            "state",
+            "county",
+            "city",
+            "district",
+            "other"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2
+        }
+      }
+    },
+    "document": {
+      "type": "object",
+      "required": [
+        "title",
+        "version",
+        "effective_date"
+      ]
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "target_publisher",
+          "topic"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "overrides",
+              "defers_to"
+            ]
+          },
+          "target_publisher": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+          },
+          "topic": {
+            "type": "string",
+            "minLength": 3
+          },
+          "scope_sections": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+            }
+          },
+          "target_sections": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+            }
+          },
+          "effective_from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "statement": {
+      "type": "string"
+    }
+  }
+}

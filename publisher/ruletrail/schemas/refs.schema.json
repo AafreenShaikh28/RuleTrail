@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ruletrail/refs.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "publisher_id",
+    "external_rulebooks",
+    "refs"
+  ],
+  "properties": {
+    "format": {
+      "const": "ruletrail-refs/1"
+    },
+    "publisher_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+    },
+    "external_rulebooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "publisher_id",
+          "aliases"
+        ]
+      }
+    },
+    "refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "from",
+          "text",
+          "kind",
+          "target_publisher",
+          "target_section",
+          "status",
+          "reason",
+          "method"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^r[0-9]+$"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+          },
+          "text": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "internal",
+              "external",
+              "external_unknown"
+            ]
+          },
+          "target_publisher": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_section": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"
+          },
+          "status": {
+            "enum": [
+              "resolved",
+              "declared",
+              "unresolved"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "method": {
+            "enum": [
+              "pattern"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

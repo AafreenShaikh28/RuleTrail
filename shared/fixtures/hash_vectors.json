@@ -1,0 +1,77 @@
+{
+  "description": "Canonical section text vectors. Rule: NFC; CRLF/CR -> LF; strip trailing spaces/tabs per line; strip leading/trailing newlines; UTF-8; SHA-256 hex. Shared by publisher (pytest) and frontend (node:test).",
+  "vectors": [
+    {
+      "name": "plain",
+      "input": "Sales at weekend markets are permitted.",
+      "canonical": "Sales at weekend markets are permitted.",
+      "sha256": "1cb15419731da9c94e30d7260ac6ea59122512956814ba295c0e0b089e9429ce"
+    },
+    {
+      "name": "crlf",
+      "input": "Line one.\r\nLine two.\r\n",
+      "canonical": "Line one.\nLine two.",
+      "sha256": "2f9ce0b72be8c99f2560d28081f32ace70d5ff46c732191ea75ca22158af8e3e"
+    },
+    {
+      "name": "lone_cr",
+      "input": "Line one.\rLine two.",
+      "canonical": "Line one.\nLine two.",
+      "sha256": "2f9ce0b72be8c99f2560d28081f32ace70d5ff46c732191ea75ca22158af8e3e"
+    },
+    {
+      "name": "trailing_spaces",
+      "input": "Ends with spaces.   \nAnd tabs.\t\t\n",
+      "canonical": "Ends with spaces.\nAnd tabs.",
+      "sha256": "9624f8ebcdf0e9290fd985f3ce3071ced9eec4734320051d383a1a3a1d238ec7"
+    },
+    {
+      "name": "blank_edges",
+      "input": "\n\n  Indented first line kept.\n\n",
+      "canonical": "  Indented first line kept.",
+      "sha256": "8c5673e573930119736416c453e72b0fd8221d522c001f16cae176d2f2f3c604"
+    },
+    {
+      "name": "nfd_accent",
+      "input": "Café permits",
+      "canonical": "Café permits",
+      "sha256": "1ffcd71c8e1bd0b2ee034cb13f2b437cb6d500007dc7b96dbaa031137d2469be"
+    },
+    {
+      "name": "nfc_accent",
+      "input": "Café permits",
+      "canonical": "Café permits",
+      "sha256": "1ffcd71c8e1bd0b2ee034cb13f2b437cb6d500007dc7b96dbaa031137d2469be"
+    },
+    {
+      "name": "curly_quotes",
+      "input": "The term “cottage food” means ‘non-hazardous’ food.",
+      "canonical": "The term “cottage food” means ‘non-hazardous’ food.",
+      "sha256": "687657180cf4ad8a02784cc8878426a9128e1b6f257bd3cb803c37689b5450eb"
+    },
+    {
+      "name": "emoji_astral",
+      "input": "Label 🍞 bread.",
+      "canonical": "Label 🍞 bread.",
+      "sha256": "2a7a6a2393d4a4d3c1857c0c7ca895ed8223bed29a25b53def80fea18292a3e5"
+    },
+    {
+      "name": "internal_blank_lines",
+      "input": "Para one.\n\n\nPara two.",
+      "canonical": "Para one.\n\n\nPara two.",
+      "sha256": "8f6f7828686c7cca7992dc016cba789d6c75ba60df5cf4453b8bbab40af648c7"
+    },
+    {
+      "name": "nbsp_kept",
+      "input": "Fee: $25",
+      "canonical": "Fee: $25",
+      "sha256": "690dd63ed7de443a34c67294becc0e04a2b1d87e81b6a0466250748224c288d0"
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "canonical": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

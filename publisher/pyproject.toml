@@ -1,0 +1,31 @@
+[project]
+name = "ruletrail-publisher"
+version = "0.1.0"
+description = "Turn a PDF or Markdown rulebook into a RuleTrail / Open Agentic Web publisher bundle."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = [
+  "pyyaml>=6.0",
+  "pypdf>=5.0",
+  "jsonschema>=4.20",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "reportlab>=4.0"]
+
+[project.scripts]
+ruletrail = "ruletrail.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["ruletrail*"]
+
+[tool.setuptools.package-data]
+ruletrail = ["schemas/*.json", "templates/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

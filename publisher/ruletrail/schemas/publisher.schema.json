@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ruletrail/publisher.json",
+  "type": "object",
+  "required": [
+    "format",
+    "publisher",
+    "document",
+    "terms",
+    "network",
+    "files",
+    "generated_by"
+  ],
+  "properties": {
+    "format": {
+      "const": "ruletrail-bundle/1"
+    },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "jurisdiction"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "jurisdiction": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level",
+            "name"
+          ],
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "national",
+                "state",
+                "county",
+                "city",
+                "district",
+                "other"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 2
+            }
+          }
+        },
+        "contact_url": {
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "document": {
+      "type": "object",
+      "required": [
+        "title",
+        "version",
+        "effective_date",
+        "source_file",
+        "source_sha256",
+        "synthetic"
+      ]
+    },
+    "terms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "license",
+        "attribution"
+      ],
+      "properties": {
+        "license": {
+          "type": "string",
+          "minLength": 2
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 2
+        },
+        "reuse": {
+          "type": "string"
+        },
+        "license_url": {
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "required": [
+        "name",
+        "front_man"
+      ]
+    },
+    "files": {
+      "type": "object"
+    },
+    "generated_by": {
+      "type": "string"
+    }
+  }
+}

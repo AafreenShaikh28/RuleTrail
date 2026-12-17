@@ -1,0 +1,21 @@
+publisher:
+  id: mini-cottage-food
+  name: Mini Test Publisher
+  jurisdiction: {level: state, name: State of Testland (fictional)}
+document:
+  title: Mini Cottage Food Rules
+  version: "1.0"
+  effective_date: 2026-01-01
+  synthetic: true
+terms:
+  license: CC0-1.0
+  attribution: RuleTrail test fixture
+external_rulebooks:
+  - publisher_id: alder-county-food-code
+    aliases: [County Food Code]
+authority:
+  relations:
+    - type: defers_to
+      target_publisher: alder-county-food-code
+      topic: food handling at markets
+      scope_sections: [s2.1]
