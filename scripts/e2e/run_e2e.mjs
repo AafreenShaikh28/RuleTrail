@@ -1,0 +1,263 @@
+// Browser end-to-end test of the RuleTrail network across four local origins.
+//
+// It serves the built frontend and the three demo publishers (as scripts/dev.sh does),
+// starts the TEST-ONLY scripted router (scripts/e2e/scripted_router.mjs, not a model),
+// and drives headless Chrome through three scenarios:
+//   A. allow all sources: the four agents fetch, verify and show an answer card;
+//   B. allow none: no publisher data is fetched and nothing is answered;
+//   C. close the consent dialog with Escape: same, nothing runs.
+// Then it checks the server logs: no publisher received an Authorization header, a
+// cookie, or the test key, and the key went only to the router.
+//
+// Build first: scripts/build_demo.sh && node frontend/build.mjs --config frontend/config/local.json --out frontend/dist
+// Run:         node scripts/e2e/run_e2e.mjs [--out .logs/e2e] [--headed]
+// Ports 8080-8083 and 8099 must be free.
+
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Browser } from "./cdp.mjs";
+import { PLANTED_QUOTE } from "./scripted_router.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
+const OUT = path.resolve(arg("--out", path.join(ROOT, ".logs/e2e")));
+const HEADED = process.argv.includes("--headed");
+const APP = "http://app.localhost:8080/";
+const ROUTER = "http://127.0.0.1:8099/v1";
+const QUESTION = "Can I sell home-baked bread at a weekend market in Fernhill, and do I need a county permit?";
+// A throwaway key made for this run. It is not a real provider key.
+const TEST_KEY = `rt-e2e-test-${randomBytes(12).toString("hex")}`;
+
+const SITES = [
+  { name: "frontend", dir: "frontend/dist", port: 8080, host: "127.0.0.1" },
+  { name: "state", dir: "publishers/state/dist", port: 8081, host: "127.0.0.1", origin: "http://localhost:8081" },
+  { name: "county", dir: "publishers/county/dist", port: 8082, host: "::1", origin: "http://[::1]:8082" },
+  { name: "city", dir: "publishers/city/dist", port: 8083, host: "127.0.0.1", origin: "http://127.0.0.1:8083" },
+];
+const PUBLISHERS = SITES.filter((s) => s.origin);
+
+// ------------------------------------------------------------------ results
+
+const checks = [];
+function check(name, ok, detail = "") {
+  checks.push({ name, ok: Boolean(ok), detail });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
+}
+
+// ------------------------------------------------------------------ servers and logs
+
+const children = [];
+function start(command, args) {
+  const child = spawn(process.execPath, [command, ...args], { cwd: ROOT, stdio: ["ignore", "ignore", "inherit"] });
+  children.push(child);
+}
+const logFile = (name) => path.join(OUT, `${name}.jsonl`);
+const readLog = (name) => fs.existsSync(logFile(name))
+  ? fs.readFileSync(logFile(name), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+const dataRequests = (name, since = 0) => readLog(name).slice(since).filter((e) => e.path.startsWith("/ruletrail/"));
+
+async function waitForUrl(url) {
+  for (let i = 0; i < 50; i++) {
+    try { if ((await fetch(url)).status < 500) return; } catch {}
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`Not reachable: ${url}`);
+}
+
+function prerequisites() {
+  for (const site of SITES) {
+    if (!fs.existsSync(path.join(ROOT, site.dir, "index.html"))) throw new Error(`Missing ${site.dir}. Build first (see the header of this file).`);
+  }
+  const directory = JSON.parse(fs.readFileSync(path.join(ROOT, "frontend/dist/sources.json"), "utf8"));
+  const origins = (directory.sources || directory).map((s) => new URL(s.base_url).origin).sort();
+  const expected = PUBLISHERS.map((p) => new URL(p.origin).origin).sort();
+  if (JSON.stringify(origins) !== JSON.stringify(expected)) {
+    throw new Error(`frontend/dist was built for ${origins.join(", ")}; rebuild it with frontend/config/local.json.`);
+  }
+}
+
+// ------------------------------------------------------------------ page helpers
+
+// Runs in the page before its scripts: give this tab the test router and key, the way the
+// runtime's settings panel would after "Save and start". Only on the frontend's origin.
+const SETUP = `if (location.origin === ${JSON.stringify(new URL(APP).origin)}) {
+  sessionStorage.setItem("nsweb-byok-tab-key", ${JSON.stringify(TEST_KEY)});
+  sessionStorage.setItem("nsweb-byok-model", "ruletrail-scripted-test");
+  sessionStorage.setItem("nsweb-byok-router", ${JSON.stringify(ROUTER)});
+}`;
+
+async function openApp(browser) {
+  const page = await browser.newPage();
+  await page.goto(APP, { beforeLoad: SETUP });
+  await page.waitFor(`document.querySelector("#ns-input") && !document.querySelector("#ns-send").disabled && window.__nsweb`, { what: "the assistant to load" });
+  return page;
+}
+
+async function ask(page, question) {
+  await page.evaluate(`(() => { const i = document.querySelector("#ns-input"); i.value = ${JSON.stringify(question)}; i.dispatchEvent(new Event("input")); document.querySelector("#ns-send").click(); })()`);
+  return page.waitFor(`(() => { const d = document.querySelector("dialog.consent-dialog[open]");
+    return d && { text: d.textContent, boxes: [...d.querySelectorAll("input[type=checkbox]")].map((b) => ({ id: b.id, checked: b.checked })) }; })()`,
+  { what: "RuleTrail's consent dialog" });
+}
+
+const clickButton = (page, label) => page.evaluate(`[...document.querySelectorAll("dialog.consent-dialog button")].find((b) => b.textContent === ${JSON.stringify(label)}).click()`);
+const lastBotMessage = `[...document.querySelectorAll("#ns-msgs .ns-msg.bot")].map((m) => m.textContent).pop() || ""`;
+const turnIdle = `document.querySelector(".ns-inputbar")?.dataset.turnActive === "false"`;
+
+// ------------------------------------------------------------------ scenarios
+
+async function scenarioAllow(browser) {
+  console.log("\nScenario A: allow all listed sources");
+  const page = await openApp(browser);
+  const before = Object.fromEntries(PUBLISHERS.map((p) => [p.name, readLog(p.name).length]));
+  const dialog = await ask(page, QUESTION);
+  check("A: consent dialog lists all three publisher origins", PUBLISHERS.every((p) => dialog.text.includes(p.origin)), PUBLISHERS.map((p) => p.origin).join(", "));
+  check("A: nothing is pre-approved (all boxes start unchecked)", dialog.boxes.length === 3 && dialog.boxes.every((b) => !b.checked));
+  check("A: no rulebook data fetched before consent", PUBLISHERS.every((p) => dataRequests(p.name, before[p.name]).length === 0));
+  await clickButton(page, "Allow all listed");
+
+  await page.waitFor(`document.querySelector("#answer-card .answer-head")`, { timeoutMs: 60000, what: "the answer card" });
+  await page.waitFor(turnIdle, { timeoutMs: 30000, what: "the turn to finish" });
+  const card = await page.evaluate(`(() => {
+    const c = document.querySelector("#answer-card");
+    return {
+      status: c.querySelector(".answer-head .badge")?.textContent,
+      verifiedCitations: c.querySelectorAll(".claims .citation.is-verified").length,
+      unverifiedClaims: [...c.querySelectorAll("details.unverified li .claim-text")].map((e) => e.textContent),
+      unverifiedBadges: [...c.querySelectorAll("details.unverified .badge.bad")].map((e) => e.textContent),
+      outcome: c.querySelector(".conflict-radar .authority-outcome")?.textContent,
+      gaps: [...c.querySelectorAll(".gaps li")].map((e) => e.textContent),
+      openButtons: c.querySelectorAll(".claims .link-button").length,
+    };
+  })()`);
+  const map = await page.evaluate(`(() => {
+    const nodes = [...document.querySelectorAll("#tree-map .map-node")];
+    const by = (s) => nodes.filter((n) => n.classList.contains("status-" + s)).map((n) => n.dataset.node);
+    return { cited: by("cited"), verified: by("verified"), deadEnd: by("dead-end"), listed: nodes.length,
+      refEdges: document.querySelectorAll("#tree-map .map-ref-edge").length,
+      summary: document.querySelector("#map-summary").textContent,
+      timeline: document.querySelectorAll("#timeline li").length };
+  })()`);
+  const reply = await page.evaluate(lastBotMessage);
+  const exported = await page.evaluate(`(async () => {
+    const app = await import("./src/app/app.js");
+    const { answerToJSON, answerToMarkdown } = await import("./src/ui/exportAnswer.js");
+    return { json: answerToJSON(app.answers.latest(), app.events.currentQuestion()), markdown: answerToMarkdown(app.answers.latest(), app.sources) };
+  })()`);
+  fs.writeFileSync(path.join(OUT, "answer.json"), exported.json);
+  fs.writeFileSync(path.join(OUT, "answer.md"), exported.markdown);
+  await page.screenshot(path.join(OUT, "scenario-a.png"));
+
+  check("A: answer card shows verified citations", card.verifiedCitations >= 4, `${card.verifiedCitations} verified`);
+  check("A: the planted misquote is shown as unverified", card.unverifiedClaims.some((t) => t.includes("no limit")) && card.unverifiedBadges.some((b) => b.includes("NOT found")), card.unverifiedBadges.join("; "));
+  check("A: conflict radar shows the declared one-sided claim", /one publisher claims priority/.test(card.outcome || ""), card.outcome);
+  check("A: gap is listed", card.gaps.some((g) => g.includes("Sales tax")));
+  check("A: citations can open their source", card.openButtons >= 4, `${card.openButtons} buttons`);
+  check("A: map marks cited sections", map.cited.length >= 4, map.cited.join(" "));
+  check("A: map shows the dead end the scout opened", map.deadEnd.length >= 1, map.deadEnd.join(" "));
+  check("A: map draws cross-publisher reference edges", map.refEdges >= 1, `${map.refEdges} edges`);
+  check("A: retrieval trail has events", map.timeline > 10, `${map.timeline} entries`);
+  check("A: navigator replied", reply.includes("answer card"), reply.slice(0, 100));
+  for (const p of PUBLISHERS) {
+    const got = dataRequests(p.name, before[p.name]);
+    check(`A: ${p.name} served tree and section files to the frontend`,
+      got.some((e) => e.path === "/ruletrail/tree.json") && got.some((e) => e.path.startsWith("/ruletrail/sections/")) && got.every((e) => e.origin === new URL(APP).origin),
+      `${got.length} requests`);
+  }
+  const answer = JSON.parse(exported.json).answer;
+  check("A: exported answer keeps the misquote unverified", answer.claims.some((c) => !c.verified && c.citations.some((x) => x.quote === PLANTED_QUOTE && x.verification === "not_found")));
+  check("A: exports do not contain the key", !exported.json.includes(TEST_KEY) && !exported.markdown.includes(TEST_KEY));
+  return page;
+}
+
+async function scenarioDeny(browser) {
+  console.log("\nScenario B: allow none");
+  const page = await openApp(browser);
+  const before = Object.fromEntries(PUBLISHERS.map((p) => [p.name, readLog(p.name).length]));
+  await ask(page, QUESTION);
+  await clickButton(page, "Allow none");
+  const reply = await page.waitFor(`(() => { const t = ${lastBotMessage}; return t.includes("could not look anything up") && t; })()`, { timeoutMs: 30000, what: "the navigator's reply" });
+  await page.waitFor(turnIdle, { what: "the turn to finish" });
+  check("B: navigator reports that nothing was allowed", reply.includes("did not allow"), reply.slice(0, 120));
+  check("B: no rulebook data fetched from any publisher", PUBLISHERS.every((p) => dataRequests(p.name, before[p.name]).length === 0));
+  check("B: no answer card", await page.evaluate(`!document.querySelector("#answer-card .answer-head")`));
+  check("B: chips show every origin denied", await page.evaluate(`document.querySelectorAll("#source-chips .consent-denied").length === 3`));
+}
+
+async function scenarioEscape(browser) {
+  console.log("\nScenario C: close the consent dialog with Escape");
+  const page = await openApp(browser);
+  const before = Object.fromEntries(PUBLISHERS.map((p) => [p.name, readLog(p.name).length]));
+  await ask(page, QUESTION);
+  for (const type of ["keyDown", "keyUp"]) {
+    await page.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  }
+  const reply = await page.waitFor(`(() => { const t = ${lastBotMessage}; return t.includes("could not look anything up") && t; })()`, { timeoutMs: 30000, what: "the navigator's reply" });
+  await page.waitFor(turnIdle, { what: "the turn to finish" });
+  check("C: dialog closed and no consent recorded", await page.evaluate(`!document.querySelector("dialog.consent-dialog") && document.querySelectorAll("#source-chips .consent-undecided").length === 3`));
+  check("C: navigator reports that access was not granted", reply.length > 0, reply.slice(0, 120));
+  check("C: no rulebook data fetched from any publisher", PUBLISHERS.every((p) => dataRequests(p.name, before[p.name]).length === 0));
+}
+
+function keyChecks() {
+  console.log("\nKey and credential checks (server logs)");
+  const router = readLog("router");
+  check("router: every model request carried the test key", router.length > 0 && router.every((e) => e.key_matches), `${router.length} requests`);
+  check("router: every model request came from the frontend page", router.every((e) => e.origin === new URL(APP).origin));
+  const agents = new Set(router.map((e) => e.agent));
+  check("router: all four agents ran", ["navigator", "source_scout", "section_reader", "answer_writer"].every((a) => agents.has(a)), [...agents].join(", "));
+  for (const p of PUBLISHERS) {
+    const entries = readLog(p.name);
+    check(`${p.name}: no Authorization header received`, entries.every((e) => !e.authorization_sent), `${entries.length} requests`);
+    check(`${p.name}: no cookie received`, entries.every((e) => e.cookie_names.length === 0));
+  }
+  const leaked = fs.readdirSync(OUT).filter((f) => !f.endsWith(".png") && fs.readFileSync(path.join(OUT, f), "utf8").includes(TEST_KEY));
+  check("no log or export file contains the key", leaked.length === 0, leaked.join(", "));
+}
+
+// ------------------------------------------------------------------ main
+
+async function main() {
+  prerequisites();
+  fs.mkdirSync(OUT, { recursive: true });
+  for (const name of [...SITES.map((s) => s.name), "router"]) fs.writeFileSync(logFile(name), "");
+  for (const site of SITES) {
+    start("scripts/serve_static.mjs", [site.dir, "--port", String(site.port), "--host", site.host, "--log", logFile(site.name)]);
+  }
+  start("scripts/e2e/scripted_router.mjs", ["--port", "8099", "--key", TEST_KEY, "--log", logFile("router")]);
+  await Promise.all([APP, ...PUBLISHERS.map((p) => `${p.origin}/index.html`), `${ROUTER}/models`].map(waitForUrl));
+
+  const browser = await Browser.launch({ headless: !HEADED });
+  const pages = [];
+  try {
+    for (const scenario of [scenarioAllow, scenarioDeny, scenarioEscape]) {
+      try {
+        const page = await scenario(browser);
+        if (page) pages.push(page);
+      } catch (error) {
+        check(`${scenario.name} completed`, false, error.message);
+      }
+    }
+    keyChecks();
+    for (const page of pages) {
+      const errors = page.errors.filter((e) => e && !/favicon/.test(e));
+      check("no uncaught errors on the page", errors.length === 0, errors.slice(0, 3).join(" | "));
+    }
+  } finally {
+    await browser.close();
+    for (const child of children) child.kill();
+  }
+  const failed = checks.filter((c) => !c.ok);
+  fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify({ when: new Date().toISOString(), question: QUESTION, router: "scripted test router (not a model)", checks }, null, 2));
+  console.log(`\n${checks.length - failed.length}/${checks.length} checks passed. Report, logs, exports and screenshot: ${OUT}`);
+  process.exit(failed.length ? 1 : 0);
+}
+
+main().catch((error) => {
+  console.error(error);
+  for (const child of children) child.kill();
+  process.exit(1);
+});

@@ -120,3 +120,9 @@ button.quiet, .link-button { background: none; border: none; color: var(--accent
   .masthead .sources-bar, .panel.ask, .panel.map, .site-foot, .answer-foot button { display: none; }
   .workspace { display: block; } .panel { border: none; }
 }
+
+/* The template's assistant.css puts chat and the agents list side by side (240px rail).
+   RuleTrail's Ask panel is narrow, so stack them: chat first, agents below. */
+#assistant .assistant-panels { grid-template-columns: minmax(0, 1fr); }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 560px; }
+#agent-app [data-ns-slot="agents"] { max-height: 20rem; overflow: auto; }

@@ -45,8 +45,10 @@ function contentSecurityPolicy(config) {
     "style-src 'self' 'unsafe-inline'", // the runtime and the map set style attributes
     "img-src 'self' data:",
     // Publishers (direct retrieval) and the visitor's chosen LLM router (any https host, for BYOK).
-    `connect-src 'self' https: ${publishers.join(" ")}${local ? " http://localhost:* http://127.0.0.1:* http://[::1]:*" : ""}`,
-    `frame-src 'self' ${publishers.join(" ")}`, // partner networks' action bridges
+    // Local builds only: CSP source expressions cannot name an IPv6 literal such as [::1],
+    // so they allow the http: scheme. guardedFetch still refuses http except on loopback.
+    `connect-src 'self' https: ${publishers.join(" ")}${local ? " http:" : ""}`,
+    `frame-src 'self' ${publishers.join(" ")}${local ? " http:" : ""}`, // partner networks' action bridges
     "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
