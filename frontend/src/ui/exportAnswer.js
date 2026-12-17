@@ -1,7 +1,9 @@
 // Export the verified answer card. Built only from the answer and event records,
 // which never contain the visitor's API key or settings.
 export function answerToJSON(answer, events) {
-  return JSON.stringify({ format: "ruletrail-answer/1", exported_at: new Date().toISOString(), answer, events }, null, 2);
+  // The fictional-jurisdiction notice travels with the file, as it does in Markdown and print.
+  return JSON.stringify({ format: "ruletrail-answer/1", exported_at: new Date().toISOString(),
+    disclaimer: "Synthetic demo rulebooks for a fictional jurisdiction. Not real law, not legal advice.", answer, events }, null, 2);
 }
 
 export function answerToMarkdown(answer, sources) {

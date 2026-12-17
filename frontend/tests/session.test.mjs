@@ -29,8 +29,11 @@ test("an unapproved source's index is never fetched", async () => {
 test("index fetch loads and validates the tree; list_children walks one branch", async () => {
   const { session, events } = setup();
   const summary = await session.fetchIndex(STATE);
-  assert.equal(summary.document.synthetic, true);
-  assert.deepEqual(summary.top_level.map((n) => n.id), ["preamble", "s1", "s2", "s3", "s4", "s5", "s6", "s7"]);
+  assert.match(summary.document, /\(synthetic\)$/);
+  assert.deepEqual(summary.sections.map((n) => n.id), ["preamble", "s1", "s2", "s3", "s4", "s5", "s6", "s7"]);
+  // The outline names subsections too, without pages or hashes, so a scout can plan from it.
+  assert.deepEqual(summary.sections.find((n) => n.id === "s4").subsections.map((c) => c.id), ["s4.1", "s4.2", "s4.3", "s4.4"]);
+  assert.doesNotMatch(JSON.stringify(summary), /"pages"|"hash"/);
   const sales = session.listChildren(STATE, "s4");
   assert.deepEqual(sales.children.map((c) => c.id), ["s4.1", "s4.2", "s4.3", "s4.4"]);
   assert.equal(session.listChildren(STATE, "s4.3").dead_end, true);
@@ -38,12 +41,21 @@ test("index fetch loads and validates the tree; list_children walks one branch",
   assert.ok(types(events).includes("index_fetched"));
 });
 
+test("ensureQuestion reuses the question the consent dialog started, and restarts after an answer", () => {
+  const { session } = setup();
+  const first = session.question;
+  assert.equal(session.ensureQuestion(first.text), first);
+  first.submissions = 1;
+  assert.notEqual(session.ensureQuestion(first.text).id, first.id);
+  assert.notEqual(session.ensureQuestion("A different question").text, first.text);
+});
+
 test("read_sections fetches only the selected section files and verifies their hashes", async () => {
   const { session, fetcher, events } = setup();
   await session.fetchIndex(STATE);
   fetcher.calls.length = 0;
   const result = await session.readSections([{ source: STATE, section_id: "s3.1" }]);
-  assert.equal(result.sections[0].integrity, "verified");
+  assert.equal(result.sections[0].ok, true);
   assert.match(result.sections[0].text, /breads, rolls and bagels/);
   assert.deepEqual(fetcher.calls, ["https://state.test/ruletrail/sections/s3.1.json"]);
   assert.ok(types(events).includes("hash_verified"));

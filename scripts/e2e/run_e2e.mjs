@@ -126,8 +126,8 @@ async function scenarioAllow(browser) {
     return {
       status: c.querySelector(".answer-head .badge")?.textContent,
       verifiedCitations: c.querySelectorAll(".claims .citation.is-verified").length,
-      unverifiedClaims: [...c.querySelectorAll("details.unverified li .claim-text")].map((e) => e.textContent),
-      unverifiedBadges: [...c.querySelectorAll("details.unverified .badge.bad")].map((e) => e.textContent),
+      unverifiedClaims: [...c.querySelectorAll(".unverified li .claim-text")].map((e) => e.textContent),
+      unverifiedBadges: [...c.querySelectorAll(".unverified .badge.bad")].map((e) => e.textContent),
       outcome: c.querySelector(".conflict-radar .authority-outcome")?.textContent,
       gaps: [...c.querySelectorAll(".gaps li")].map((e) => e.textContent),
       openButtons: c.querySelectorAll(".claims .link-button").length,
