@@ -28,23 +28,50 @@ PAGE_LABEL = re.compile(r"^(page\s+)?\d+(\s*(of|/)\s*\d+)?$", re.IGNORECASE)
 MAX_TITLE_CHARS = 100
 
 
-def read_pdf_pages(path: Path) -> list[str]:
-    """Return the text of each page (index 0 = page 1)."""
+def read_pdf_pages(path: Path) -> tuple[list[str], str | None]:
+    """Return (text of each page, index 0 = page 1; the metadata title or None)."""
     try:
         reader = PdfReader(str(path))
         if reader.is_encrypted:
             raise DocumentError(f"{path.name} is encrypted; RuleTrail cannot read it.")
-        return [page.extract_text() or "" for page in reader.pages]
+        title = (reader.metadata.title if reader.metadata else None) or None
+        return [page.extract_text() or "" for page in reader.pages], (title.strip() or None) if title else None
     except PdfReadError as error:
         raise DocumentError(f"{path.name} is not a readable PDF: {error}") from error
 
 
+def take_title_lines(lines: list[str], metadata_title: str | None) -> tuple[str | None, int]:
+    """Return (title, number of leading lines it used).
+
+    A long title can wrap over several lines. When the PDF metadata names the title,
+    consume leading lines while together they still spell a prefix of it. Otherwise
+    the first line is the title.
+    """
+    if not lines:
+        return None, 0
+    if metadata_title:
+        target = " ".join(metadata_title.split())
+        used, joined = 0, ""
+        for line in lines:
+            candidate = (joined + " " + line).strip()
+            if not target.startswith(candidate):
+                break
+            joined, used = candidate, used + 1
+        if joined == target:
+            return target, used
+    return lines[0], 1
+
+
 def remove_running_lines(pages: list[list[str]]) -> list[list[str]]:
-    """Drop page-number lines and lines repeated on at least 60% of pages (3+ pages)."""
+    """Drop page-number lines and running headers/footers.
+
+    A running line appears on at least 2 pages and on at least 60% of pages, so in a
+    2-page document it must be on both. A 1-page document has no running lines.
+    """
     repeated = set()
-    if len(pages) >= 3:
+    if len(pages) >= 2:
         counts = Counter(line for page in pages for line in set(page))
-        repeated = {line for line, count in counts.items() if count >= 0.6 * len(pages)}
+        repeated = {line for line, count in counts.items() if count >= max(2, 0.6 * len(pages))}
     return [[line for line in page if line not in repeated and not PAGE_LABEL.match(line)] for page in pages]
 
 
@@ -76,7 +103,7 @@ def heading_candidate(line: str) -> tuple[str, str] | None:
 
 def parse_pdf(path: Path) -> tuple[str | None, list[RawSection]]:
     """Return (document title or None, sections in document order)."""
-    page_texts = read_pdf_pages(path)
+    page_texts, metadata_title = read_pdf_pages(path)
     pages = [[line.strip() for line in text.splitlines() if line.strip()] for text in page_texts]
     # Check after removing page labels: a page whose only text is "Page 1 of 1" is empty.
     pages = remove_running_lines(pages)
@@ -85,6 +112,10 @@ def parse_pdf(path: Path) -> tuple[str | None, list[RawSection]]:
 
     title = None
     preamble: list[str] = []
+    # Lines before the first heading: the title first, then any preamble.
+    if pages and pages[0] and not heading_candidate(pages[0][0]):
+        title, used = take_title_lines(pages[0], metadata_title)
+        pages[0] = pages[0][used:]
     sections: list[RawSection] = []
     body: list[str] = []
     previous: list[int] | None = None
@@ -109,8 +140,6 @@ def parse_pdf(path: Path) -> tuple[str | None, list[RawSection]]:
             elif sections:
                 body.append(line)
                 last_body_page = page_number
-            elif title is None:
-                title = line
             else:
                 preamble.append(line)
     close_current(last_body_page)

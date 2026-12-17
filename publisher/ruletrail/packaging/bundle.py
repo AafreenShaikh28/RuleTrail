@@ -55,14 +55,21 @@ def parse_document(path: Path):
     raise DocumentError(f"Unsupported input type '{suffix}'. Use a .pdf, .md or .markdown file.")
 
 
-def load_external_rulebooks(config: dict, config_dir: Path) -> tuple[list[ExternalRulebook], list[dict]]:
+def load_external_rulebooks(config: dict, config_dir: Path, allow_missing: bool = False) -> tuple[list[ExternalRulebook], list[dict]]:
+    """allow_missing: a peer bundle not built yet leaves its references 'declared' (first pass of a
+    circular build) instead of failing."""
     books, published = [], []
     for entry in config.get("external_rulebooks") or []:
         section_ids = None
         if entry.get("bundle_path"):
             tree_path = (config_dir / entry["bundle_path"] / "ruletrail" / "tree.json").resolve()
             if not tree_path.is_file():
-                raise BuildError(f"external_rulebooks: no tree.json at {tree_path}")
+                if not allow_missing:
+                    raise BuildError(f"external_rulebooks: no tree.json at {tree_path} "
+                                     "(build that rulebook first, or pass --allow-missing-peers)")
+                books.append(ExternalRulebook(entry["publisher_id"], entry["aliases"], None))
+                published.append({k: entry[k] for k in ("publisher_id", "aliases", "site_url") if k in entry})
+                continue
             ids = set()
             stack = list(json.loads(tree_path.read_text("utf-8"))["nodes"])
             while stack:
@@ -97,12 +104,12 @@ def run_network_build(out: Path, vendor: Path, network: str, node: str) -> str:
 
 
 def build_bundle(input_path: Path, config_path: Path, out: Path, *, vendor_dir: Path | None = None,
-                 node: str = "node", force: bool = False) -> dict:
+                 node: str = "node", force: bool = False, allow_missing_peers: bool = False) -> dict:
     config = load_config(config_path)
     vendor = find_vendor_dir(vendor_dir)
     doc_title, raw_sections, page_count = parse_document(input_path)
     sections = build_sections(raw_sections)
-    books, published_books = load_external_rulebooks(config, config_path.parent)
+    books, published_books = load_external_rulebooks(config, config_path.parent, allow_missing_peers)
     refs = extract_references(sections, books)
     network = network_name(config)
 

@@ -40,8 +40,10 @@ def extract_references(sections, external_rulebooks: list[ExternalRulebook]) -> 
     known_ids = {s.id for s in sections}
     refs: list[dict] = []
 
-    alias_to_book = {alias.lower(): book for book in external_rulebooks for alias in book.aliases}
-    alias_pattern = "|".join(sorted((re.escape(a) for a in alias_to_book), key=len, reverse=True))
+    # Aliases are matched with any whitespace between words: PDF text often wraps a
+    # name across lines ("Alder County Food\nCode"). Lookups use the space-collapsed form.
+    alias_to_book = {" ".join(alias.lower().split()): book for book in external_rulebooks for alias in book.aliases}
+    alias_pattern = "|".join(sorted((r"\s+".join(map(re.escape, a.split())) for a in alias_to_book), key=len, reverse=True))
 
     for section in sections:
         taken: list[tuple[int, int]] = []
@@ -69,7 +71,7 @@ def extract_references(sections, external_rulebooks: list[ExternalRulebook]) -> 
                     if overlaps(*match.span()):
                         continue
                     taken.append(match.span())
-                    book = alias_to_book[match.group("alias").lower()]
+                    book = alias_to_book[" ".join(match.group("alias").lower().split())]
                     for number in numbers_in(match.group("nums")):
                         if book.section_ids is None:
                             add("external", match, book.publisher_id, number, "declared")

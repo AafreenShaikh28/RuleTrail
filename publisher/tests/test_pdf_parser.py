@@ -60,3 +60,12 @@ def test_empty_pdf_is_refused(tmp_path):
 ])
 def test_can_follow(prev, cand, ok):
     assert can_follow(prev, cand) is ok
+
+
+def test_running_header_removed_from_two_page_document(tmp_path):
+    """Regression: a 2-page document's running header became the document title."""
+    pdf = write_pdf(tmp_path / "two.pdf", [["Two Page Rules", "1 Scope", "Applies."], ["2 Sales", "Allowed."]],
+                    header="NOT REAL LAW")
+    title, sections = parse_pdf(pdf)
+    assert title == "Two Page Rules"
+    assert all("NOT REAL LAW" not in s.text for s in sections)

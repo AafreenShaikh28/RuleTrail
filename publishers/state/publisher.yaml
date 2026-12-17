@@ -1,0 +1,38 @@
+publisher:
+  id: brightwater-cottage-food
+  name: Brightwater Department of Agriculture (fictional)
+  jurisdiction: {level: state, name: Commonwealth of Brightwater (fictional)}
+document:
+  title: Brightwater Cottage Food Rules
+  version: "2026.1"
+  effective_date: 2026-01-01
+  synthetic: true
+terms:
+  license: CC0-1.0
+  attribution: RuleTrail demo corpus (synthetic)
+  reuse: Free to reuse. Fictional content; not legal advice.
+network:
+  name: brightwater_cottage_food
+  sample_queries:
+    - Can I sell home-baked bread at a weekend market?
+    - What must a cottage food label say?
+    - Can you file my business taxes?
+site:
+  theme_color: "#1d4e89"
+external_rulebooks:
+  - publisher_id: alder-county-food-code
+    aliases: [Alder County Food Code]
+    bundle_path: ../county/dist
+authority:
+  relations:
+    - type: overrides
+      target_publisher: alder-county-food-code
+      topic: Permits for direct sales by registered cottage food operations
+      scope_sections: [s1.3]
+      target_sections: [s5.2]
+      effective_from: 2026-01-01
+      note: The Commonwealth declares that county food event permits do not apply to registered cottage food operations.
+    - type: overrides
+      target_publisher: fernhill-weekend-markets
+      topic: Which foods a cottage food operation may sell
+      scope_sections: [s3.1, s3.2]

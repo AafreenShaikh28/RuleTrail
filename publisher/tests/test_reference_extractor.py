@@ -51,3 +51,9 @@ def test_unknown_code_is_never_resolved_to_own_section():
 
 def test_self_reference_is_ignored():
     assert refs_for("This Section 9 applies.", ids=()) == []
+
+
+def test_alias_wrapped_across_lines_is_still_external():
+    """Regression: PDF line wrap inside an alias made 'Section 3.1' resolve to our own s3.1."""
+    refs = refs_for("For handling, see the County Food\nCode, Section 3.1.")
+    assert summary(refs) == [("external", "alder-county-food-code", "s3.1", "declared")]

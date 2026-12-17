@@ -18,7 +18,7 @@ def command_build(args) -> int:
     try:
         report = build_bundle(Path(args.document), Path(args.config), Path(args.output),
                               vendor_dir=Path(args.vendor_dir) if args.vendor_dir else None,
-                              node=args.node, force=args.force)
+                              node=args.node, force=args.force, allow_missing_peers=args.allow_missing_peers)
     except (ConfigError, DocumentError, BuildError) as error:
         print(f"ruletrail build: {error}", file=sys.stderr)
         return 1
@@ -48,6 +48,8 @@ def main(argv=None) -> int:
     build.add_argument("--config", required=True, help="publisher.yaml")
     build.add_argument("--output", required=True, help="Output folder for the static site.")
     build.add_argument("--force", action="store_true", help="Replace an existing RuleTrail bundle in --output.")
+    build.add_argument("--allow-missing-peers", action="store_true",
+                       help="Treat references to peer bundles not built yet as declared (first pass of a circular build).")
     build.add_argument("--verbose", action="store_true")
     validate = sub.add_parser("validate", help="Check a built bundle.")
     validate.add_argument("bundle")

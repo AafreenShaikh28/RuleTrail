@@ -1,0 +1,32 @@
+publisher:
+  id: alder-county-food-code
+  name: Alder County Health Department (fictional)
+  jurisdiction: {level: county, name: Alder County (fictional)}
+document:
+  title: Alder County Food Code, Chapter 9
+  version: "2025.3"
+  effective_date: 2025-09-01
+  synthetic: true
+terms:
+  license: CC0-1.0
+  attribution: RuleTrail demo corpus (synthetic)
+  reuse: Free to reuse. Fictional content; not legal advice.
+network:
+  name: alder_county_food_code
+  sample_queries:
+    - Do I need a permit to sell food at a weekend market?
+    - What handwashing setup does a market booth need?
+    - Can you file my business taxes?
+site:
+  theme_color: "#2f6b3a"
+external_rulebooks:
+  - publisher_id: brightwater-cottage-food
+    aliases: [Brightwater Cottage Food Rules]
+    bundle_path: ../state/dist
+authority:
+  relations:
+    - type: defers_to
+      target_publisher: brightwater-cottage-food
+      topic: Which foods may be prepared in a home kitchen
+      scope_sections: [s1.2]
+      target_sections: [s3.1]
