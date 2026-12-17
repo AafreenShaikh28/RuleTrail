@@ -8,7 +8,7 @@ const STOPWORDS = new Set(("a an and are as at be by can do does for from has ha
 export function tokenize(text) {
   return (String(text).toLowerCase().normalize("NFKD").match(/[a-z0-9]+/g) || [])
     .filter((t) => !STOPWORDS.has(t))
-    .map((t) => (t.length > 4 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t)); // crude plural folding
+    .map((t) => (t.length > 3 && t.endsWith("s") && !t.endsWith("ss") && !t.endsWith("us") && !t.endsWith("is") ? t.slice(0, -1) : t)); // crude plural folding
 }
 
 export class Bm25Index {

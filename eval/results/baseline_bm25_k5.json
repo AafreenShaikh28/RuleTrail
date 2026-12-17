@@ -1,7 +1,7 @@
 {
   "system": "BM25 keyword baseline (top 5, every section downloaded)",
   "k": 5,
-  "when": "2026-12-17T07:19:56.628Z",
+  "when": "2026-12-17T07:20:14.726Z",
   "summary": {
     "questions": 24,
     "recall": 0.7420634920634921,
@@ -74,10 +74,10 @@
       "id": "q03",
       "type": "single",
       "retrieved": [
+        "state:s3.1",
         "state:s5.1",
         "state:s4.4",
         "state:s7.1",
-        "state:s3.1",
         "state:s1.1"
       ],
       "gold": [
