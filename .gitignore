@@ -18,3 +18,5 @@ playwright-report/
 *.log
 .DS_Store
 publishers/*/dist/
+frontend/dist/
+.logs/
