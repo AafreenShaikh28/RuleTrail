@@ -1,0 +1,128 @@
+# RuleTrail architecture
+
+Status: **proposed (Phase 0)**, validated so far by experiment E1. Sections marked
+*(planned)* are not built yet. This document is updated as each phase lands.
+
+## 1. The pieces
+
+```
+                 visitor's browser (one tab, on the RuleTrail frontend origin)
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │  RuleTrail page                                                              │
+ │   ├─ reference runtime (vendored, unchanged) runs network "ruletrail"        │
+ │   │     navigator ─┬─ source_scout ── website_fetch_index / list_children    │
+ │   │                ├─ section_reader ─ website_read_sections / follow_ref    │
+ │   │                ├─ answer_writer ── website_verify_quotes / apply_authority│
+ │   │                │                   website_submit_answer                  │
+ │   │                └─ partner tools: https://<publisher>/<network>  (§3.2)    │
+ │   ├─ RuleTrail site actions (src/actions)  → guarded fetch (src/networking)   │
+ │   ├─ consent store (src/consent)  · event log (src/events)                    │
+ │   └─ UI: tree map, answer card, conflict radar, replay, battle, PDF viewer   │
+ └───────────────┬────────────────────────────────┬─────────────────────────────┘
+                 │ model calls (visitor key)      │ public GETs, no credentials,
+                 ▼                                ▼ only to approved origins
+        visitor's LLM router            publisher A / B / C (static hosting, CORS *)
+        (Otari, OpenAI-compatible)      agent-manifest.json, <net>.network.json,
+                                        links.json, bridge/, runtime/,
+                                        ruletrail/{tree,refs,authority}.json,
+                                        ruletrail/sections/<id>.json, source.pdf
+```
+
+Four origins in the demo: the frontend and three publishers (state, county, city of a
+**fictional** jurisdiction). Every one of them is a conforming agent site.
+
+## 2. Two federation paths (both required)
+
+**A. Spec peer loading (§3.2).** The navigator lists each publisher's network URL as a
+partner tool. When called, the runtime shows its consent card, fetches the publisher's
+manifest and network, loads the publisher's `bridge/action-bridge.html` in a hidden frame
+and runs the publisher's own `rulebook_librarian` in the visitor's tab on the visitor's
+router. The librarian's reads (`get_outline`, `read_sections`) run **on the publisher's
+origin** through the bridge. Limits: 4 partner calls per message, 1 per partner.
+
+**B. RuleTrail deep retrieval.** The frontend's own site actions fetch the publisher's
+public RuleTrail files directly (CORS GET, `credentials: "omit"`), after RuleTrail
+consent. This is what the tree map, hash verification and quote verification run on.
+Path A cannot carry these because a peer answer comes back as text.
+
+## 3. Consent (two layers)
+
+1. Runtime consent card — partner networks (path A). Owned by the runtime.
+2. RuleTrail source access — path B. The navigator calls `website_request_source_access`
+   with origins and a reason. It is the one action marked `effect: "irreversible"`
+   (contacting an outside origin discloses the visitor's IP and interest and cannot be
+   undone), so the **runtime** opens the confirmation dialog and the model cannot skip
+   it; dialog time pauses the 90 s budget. The decision is stored per origin for the tab
+   session. `src/networking/guardedFetch.js` refuses any URL whose origin is not approved,
+   uses `redirect: "error"` so a redirect cannot silently reach a new origin, and
+   validates content type and size. Denied origins are never contacted.
+
+## 4. Agents (network `ruletrail`)
+
+| Agent | Job | Tools |
+| --- | --- | --- |
+| `navigator` (front) | Understands the question, decides if clarification is needed, picks sources, asks for access, sets the read budget, delegates, returns the final answer | `website_list_sources`, `website_request_source_access`, `source_scout`, `section_reader`, `answer_writer`, 3 partner network URLs |
+| `source_scout` | Fetches trees of approved sources, inspects summaries, explores branches, returns a plan of section ids with reasons | `website_fetch_index`, `website_list_children` |
+| `section_reader` | Reads selected sections (hash-verified), follows cross-references, returns exact quotes with provenance | `website_read_sections`, `website_follow_ref`, `website_list_children` |
+| `answer_writer` | Builds claims only from read sections, verifies quotes, applies declared authority, reports conflicts and gaps | `website_verify_quotes`, `website_apply_authority`, `website_submit_answer` |
+
+`website_submit_answer` takes a structured answer (claims with source, section id and
+quote). The page re-verifies every quote in code before rendering; the model's own
+statement that something is verified is never displayed as verification.
+
+## 5. Publisher bundle (generated by the CLI)
+
+```
+<bundle>/
+  index.html                    human-readable rulebook + its own assistant
+  agent-manifest.json  links.json  <network>.network.json  <network>.hocon
+  site.js  site-actions.js  bridge/{action-bridge.html,agent-manifest.json,bridge-actions.js}
+  runtime/                      vendored, unchanged
+  ruletrail/
+    publisher.json              id, name, jurisdiction, terms, version, effective date
+    tree.json                   nodes: id, title, summary, pages, children, hash
+    sections/<id>.json          {id, title, path, pages, text, hash}
+    refs.json                   cross-references with resolution status
+    authority.json              declared overrides/deferrals
+  source.pdf | source.md        the original document
+  _headers                      CORS for static hosts (Netlify / Cloudflare Pages)
+```
+
+Publisher network `<id>_rulebook`: `rulebook_librarian` (front) + `section_reader`,
+reads shared via the bridge with `callerOrigins: ["*"]` (the rulebook is public).
+
+## 6. Integrity and verification
+
+- **Canonical section text** (CLI and browser identical, `shared/fixtures/hash_vectors.json`
+  tests both): Unicode NFC → CRLF/CR to LF → strip trailing spaces on each line → strip
+  leading/trailing blank lines → UTF-8 bytes. `hash = sha256(canonical).hex`. The hash
+  covers the text only, never JSON serialization.
+- **Section integrity:** expected hash comes from `tree.json`; the reader hashes the
+  fetched text; a mismatch marks the section `integrity_failed` and its text is not given
+  to any agent. This shows consistency with what the publisher published, not that the
+  publisher is authentic.
+- **Quote verification:** deterministic; normalizes whitespace runs and quote-mark
+  variants (“ ” ‘ ’ « » → " ') on both sides, exact substring match, maps offsets back to
+  the original text. Results: `exact`, `normalized` (only whitespace/quote marks differ),
+  `not_found`. No fuzzy matching.
+- **Authority:** only explicit `authority.json` relations (`overrides`, `defers_to`,
+  with scope and effective dates). No implicit "state beats city". Otherwise `unresolved`.
+
+## 7. Inference
+
+Default router in every manifest: Otari (`https://api.otari.ai/api/v1`), BYOK; the
+runtime's settings panel also offers OpenRouter and other OpenAI-compatible providers.
+The key stays in the visitor's browser and goes only to the router (runtime behavior;
+RuleTrail's own fetch guard additionally never attaches credentials or headers).
+
+## 8. Local development origins
+
+| Site | URL |
+| --- | --- |
+| Frontend | `http://127.0.0.1:8080/` |
+| State publisher | `http://localhost:8081/` |
+| County publisher | `http://[::1]:8082/` |
+| City publisher | `http://127.0.0.1:8083/` |
+
+Different ports are different origins, so CORS and consent behave as in production.
+Served with the vendored `serve_site.mjs` (sends CORS on public files).
