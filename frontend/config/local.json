@@ -1,6 +1,6 @@
 {
-  "comment": "Local development: four origins on loopback (see docs/ARCHITECTURE.md §8).",
-  "frontend_origin": "http://127.0.0.1:8080",
+  "comment": "Local development: four origins on loopback (see docs/ARCHITECTURE.md §8). Open the frontend as app.localhost so the runtime never mirrors the key into a loopback cookie that a publisher host could receive.",
+  "frontend_origin": "http://app.localhost:8080",
   "sources": [
     { "id": "brightwater-cottage-food", "label": "Brightwater Cottage Food Rules", "level": "state",
       "description": "State rules on home-kitchen (cottage) food: registration, permitted foods, sales, labels. Synthetic.",

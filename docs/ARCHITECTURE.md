@@ -119,10 +119,20 @@ RuleTrail's own fetch guard additionally never attaches credentials or headers).
 
 | Site | URL |
 | --- | --- |
-| Frontend | `http://127.0.0.1:8080/` |
+| Frontend | `http://app.localhost:8080/` (same server answers as `http://127.0.0.1:8080/`) |
 | State publisher | `http://localhost:8081/` |
 | County publisher | `http://[::1]:8082/` |
 | City publisher | `http://127.0.0.1:8083/` |
 
-Different ports are different origins, so CORS and consent behave as in production.
-Served with the vendored `serve_site.mjs` (sends CORS on public files).
+Different host names and ports are different origins, so CORS and consent behave as in
+production. `scripts/serve_static.mjs` serves each site and applies the bundle's own
+`_headers` file (the Cloudflare Pages format).
+
+Open the frontend as `app.localhost` (browsers resolve `*.localhost` to loopback). The
+reference runtime mirrors a visitor's key profile into a host-only cookie when the page
+host is `localhost`, `127.0.0.1` or `[::1]`. Cookies ignore ports, so a frontend opened as
+`127.0.0.1:8080` would let that cookie reach the city publisher on `127.0.0.1:8083` when
+the runtime frames its action bridge. The publishers keep the three plain loopback names
+because the vendored network builder and the conformance checker's `--local-site` mode
+accept plain http only for those names. The conformance checker opens the frontend as
+`127.0.0.1:8080` with its own test key. On real https hosts the runtime never sets the cookie.
