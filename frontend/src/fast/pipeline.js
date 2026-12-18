@@ -65,21 +65,56 @@ function validPicks(reply, session, allowed) {
 }
 
 // askConsent(args) -> {approved, denied} or null. validate(schema, value) throws if invalid.
-// onStage(message) reports progress.
+// onStage(message, {quiet}) reports progress; quiet marks streaming counts.
+// The opening of a section's text, as an exact quote (12 to 600 characters), or null.
+export function openingQuote(text) {
+  const raw = String(text ?? "").trim();
+  // Whole sentences until the quote is long enough, else the text itself.
+  let end = raw.length;
+  for (const match of raw.matchAll(/[.;:](?=\s|$)/g)) {
+    if (match.index + 1 >= 12) { end = match.index + 1; break; }
+  }
+  const quote = raw.slice(0, Math.min(end, 600)).trim();
+  return quote.length >= 12 ? quote : null;
+}
+
+// When the model cannot write the answer, show what was read: each section with its
+// opening words as a quote, checked in code like any other. No model-written text.
+export function evidenceDraft(sections, why, label) {
+  const claims = sections.slice(0, 12).map((s) => {
+    const quote = openingQuote(s.text);
+    return quote && { text: `${label(s.source)}, §${s.section_id.replace(/^s/, "")} ${s.title}`.slice(0, 500),
+      citations: [{ source: s.source, section_id: s.section_id, quote }] };
+  }).filter(Boolean);
+  return {
+    status: "partial",
+    summary: "No model summary: the AI model did not finish writing. These are the sections RuleTrail read for this question, each with its opening words checked against the publisher's text. Synthetic rulebooks for a fictional jurisdiction; not legal advice.",
+    claims, conflicts: [], gaps: [`The AI model did not write an answer: ${why}`.slice(0, 300)],
+  };
+}
+
 export async function runFast({ question, sources, session, events, answers, client, askConsent, validate,
   budget = FAST_BUDGET, onStage = () => {} }) {
-  const stats = { calls: 0, fallback: false, repaired: false };
+  const stats = { calls: 0, fallback: false, repaired: false, evidenceOnly: false };
   const noAnswer = (reason) => ({ answered: false, reason, stats });
   const label = (id) => sources.find((s) => s.id === id)?.label || id;
 
   // One model step: counted once, however many rate-limit retries it needs.
-  async function call(step, messages) {
+  async function call(step, messages, doing) {
     stats.calls += 1;
+    let shown = 0;
     try {
-      const reply = await client.chatJson(messages, { onRetry: ({ status, attempt, waitMs }) => {
-        events.add("model_call", { step, status: "retry", http: status, attempt });
-        onStage(`The model provider is busy (HTTP ${status}). Trying again in ${Math.ceil(waitMs / 1000)} seconds.`);
-      } });
+      const reply = await client.chatJson(messages, {
+        onRetry: ({ status, attempt, waitMs }) => {
+          events.add("model_call", { step, status: "retry", http: status, attempt });
+          onStage(`The model provider is busy (HTTP ${status}). Trying again in ${Math.ceil(waitMs / 1000)} seconds.`);
+        },
+        onProgress: (chars) => {
+          if (chars - shown < 400) return;
+          shown = chars;
+          onStage(`${doing}: ${chars} characters received so far.`, { quiet: true });
+        },
+      });
       events.add("model_call", { step, status: "ok" });
       return reply;
     } catch (error) {
@@ -119,7 +154,7 @@ export async function runFast({ question, sources, session, events, answers, cli
   onStage("Choosing which sections to read (model call 1 of 2).");
   let picks = [], why = "";
   try {
-    picks = validPicks(await call("pick", pickMessages(asked, allowed.map((id) => session.indexSummary(id)), MAX_PICKS)), session, allowed);
+    picks = validPicks(await call("pick", pickMessages(asked, allowed.map((id) => session.indexSummary(id)), MAX_PICKS), "Choosing sections"), session, allowed);
     if (!picks.length) why = "the model named no section that exists";
   } catch (error) {
     why = error.message;
@@ -162,17 +197,25 @@ export async function runFast({ question, sources, session, events, answers, cli
   onStage("Writing the answer (model call 2 of 2).");
   const sections = [...read.values()];
   const withGaps = (draft) => ({ ...draft, gaps: [...new Set([...codeGaps.map((g) => g.slice(0, 300)), ...draft.gaps])].slice(0, 6) });
-  const show = (draft) => {
+  const show = (draft, evidenceOnly = false) => {
     const answer = buildVerifiedAnswer(withGaps(draft), session, events);
+    if (evidenceOnly) answer.evidence_only = true;
     answers.add(answer);
     return answer;
+  };
+  // The demo still ends with verified evidence when the model cannot write.
+  const evidenceOnly = (why) => {
+    stats.evidenceOnly = true;
+    show(evidenceDraft(sections, why, label), true);
+    return { answered: true, stats };
   };
 
   let raw = null, problem = "";
   try {
-    raw = await call("write", writeMessages(asked, sections));
+    raw = await call("write", writeMessages(asked, sections), "Writing the answer");
   } catch (error) {
-    if (error.kind !== "parse") return noAnswer(error.message);
+    // A timeout or refusal would very likely repeat, so no repair call for it.
+    if (error.kind !== "parse") return evidenceOnly(error.message);
     problem = error.message;
   }
   const first = raw ? checkDraft(raw, validate) : { ok: false, problem };
@@ -188,16 +231,17 @@ export async function runFast({ question, sources, session, events, answers, cli
   onStage("Fixing the answer (one repair call).");
   stats.repaired = true;
   try {
-    const second = checkDraft(await call("repair", repairMessages(asked, sections, raw, problem)), validate);
+    const second = checkDraft(await call("repair", repairMessages(asked, sections, raw, problem), "Fixing the answer"), validate);
     if (second.ok) answer = show(second.draft);
     else problem = second.problem;
   } catch (error) {
     problem = error.message;
   }
   // A shown first answer stays, with its failed quotes marked.
-  return answer ? { answered: true, stats } : noAnswer(`The model could not produce a usable answer. ${problem}`);
+  return answer ? { answered: true, stats } : evidenceOnly(`its reply could not be used. ${problem}`);
 }
 
-export function modeNote({ calls, fallback }) {
-  return `Fast mode · ${calls} model ${calls === 1 ? "call" : "calls"}${fallback ? " · BM25 fallback used" : ""}`;
+export function modeNote({ calls, fallback, evidenceOnly }) {
+  return `Fast mode · ${calls} model ${calls === 1 ? "call" : "calls"}${fallback ? " · BM25 fallback used" : ""}`
+    + (evidenceOnly ? " · the model did not finish, so only the verified sections are shown" : "");
 }

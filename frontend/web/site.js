@@ -187,7 +187,8 @@ async function askFast(question) {
       question, sources, session, events, answers, validate: validateData,
       client: createModelClient(settings),
       askConsent: (args) => openConsentDialog({ args: { ...args, reason: CONSENT_REASON }, sources, consent, reasonLabel: "Why: " }),
-      onStage: (message) => { ui.stage = message; announce(message); scheduleRender(); },
+      // Progress counts update the card only; screen readers hear each new step once.
+      onStage: (message, { quiet = false } = {}) => { ui.stage = message; if (!quiet) announce(message); scheduleRender(); },
     });
     if (!outcome.answered) { showNoAnswer(question, outcome.reason); return; }
     // A repair that changed nothing still counts, so set the line from the final numbers.

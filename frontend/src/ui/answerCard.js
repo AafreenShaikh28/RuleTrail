@@ -118,7 +118,9 @@ export function renderAnswerCard(container, answer, { sources, onOpenSource, onE
       el("p", { class: "answer-question", text: answer.question || "" }),
       el("ul", { class: "tally", "aria-label": "Summary of this answer" },
         tally.map(([text, href, tone]) => el("li", {}, el("a", { href, class: `tally-${tone}`, text }))))),
-    el("p", { class: "summary-label", text: "Model-written summary. Only the claims below marked verified are backed by checked quotes." }),
+    el("p", { class: "summary-label", text: answer.evidence_only
+      ? "Written by RuleTrail, not a model. Each item below is a section that was read, with its opening words checked."
+      : "Model-written summary. Only the claims below marked verified are backed by checked quotes." }),
     el("p", { class: "answer-summary", text: answer.summary }),
     el("h3", { id: "claims-verified", text: `Verified claims (${verified.length})` }),
     verified.length ? el("ol", { class: "claims" }, verified.map((c) => el("li", {}, el("p", { class: "claim-text", text: c.text }),

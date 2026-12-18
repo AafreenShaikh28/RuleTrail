@@ -6,7 +6,7 @@ import { AnswerStore } from "../src/app/answerStore.js";
 import { RetrievalSession } from "../src/retrieval/session.js";
 import { answerToJSON } from "../src/ui/exportAnswer.js";
 import { createModelClient, parseJsonBlock } from "../src/fast/modelClient.js";
-import { cleanDraft, modeNote, runFast } from "../src/fast/pipeline.js";
+import { cleanDraft, modeNote, openingQuote, runFast } from "../src/fast/pipeline.js";
 import { readModelSettings } from "../src/fast/settings.js";
 import { validateData } from "../../vendor/agentify-website/runtime/actions.js";
 import { DEMO_SOURCES, demoFetch } from "./helpers/demoFetch.mjs";
@@ -50,7 +50,7 @@ const types = (events) => events.events.map((e) => e.type);
 
 test("happy path: a verified answer from two model calls, with the events the map needs", async () => {
   const { outcome, answers, router, events } = await ask([PICKS, GOOD]);
-  assert.deepEqual([outcome.answered, outcome.stats], [true, { calls: 2, fallback: false, repaired: false }]);
+  assert.deepEqual([outcome.answered, outcome.stats], [true, { calls: 2, fallback: false, repaired: false, evidenceOnly: false }]);
   assert.equal(router.requests.length, 2);
   assert.equal(answers.latest().claims[0].verified, true);
   assert.equal(answers.latest().budget.limit, 16);
@@ -61,6 +61,8 @@ test("happy path: a verified answer from two model calls, with the events the ma
   assert.equal(init.credentials, "omit");
   assert.equal(init.headers.Authorization, `Bearer ${KEY}`);
   assert.deepEqual(body.response_format, { type: "json_object" });
+  assert.equal(body.reasoning_effort, "low");
+  assert.equal(body.stream, true);
   assert.equal(modeNote(outcome.stats), "Fast mode · 2 model calls");
 });
 
@@ -96,17 +98,79 @@ test("rate limits give up after four attempts with a message", async () => {
   assert.deepEqual(waits, [2000, 4000, 8000]);
 });
 
-test("a router that rejects response_format is asked once more without it", async () => {
-  const router = fakeRouter([new Response("response_format unsupported", { status: 400 }), { ok: 1 }]);
+test("refused optional fields are dropped one at a time, and remembered", async () => {
+  const router = fakeRouter([new Response("Unknown name \"reasoning_effort\"", { status: 400 }), { ok: 1 },
+    { ok: 2 }, new Response("response_format unsupported", { status: 400 }), { ok: 3 }]);
   const client = createModelClient({ router: "https://router.test/v1", model: "m", key: KEY, fetchImpl: router.fetchImpl });
   assert.deepEqual(await client.chatJson([]), { ok: 1 });
-  assert.equal(router.requests[1].body.response_format, undefined);
+  assert.deepEqual([router.requests[1].body.reasoning_effort, router.requests[1].body.response_format], [undefined, { type: "json_object" }]);
+  assert.deepEqual(await client.chatJson([]), { ok: 2 });
+  assert.equal(router.requests[2].body.reasoning_effort, undefined); // remembered from the first call
+  assert.deepEqual(await client.chatJson([]), { ok: 3 });
+  assert.equal(router.requests[4].body.response_format, undefined);
 });
 
-test("a call that takes too long is aborted", async () => {
-  const fetchImpl = (url, { signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("aborted"))));
-  const client = createModelClient({ router: "https://router.test/v1", model: "m", key: KEY, fetchImpl, timeoutMs: 10 });
-  await assert.rejects(client.chatJson([]), /did not answer within/);
+// A streamed reply: each item is an SSE line or a pause in ms; "hang" never ends the stream.
+function streamed(items) {
+  return (url, { signal }) => {
+    const encoder = new TextEncoder();
+    const body = new ReadableStream({
+      async start(controller) {
+        signal.addEventListener("abort", () => controller.error(new Error("aborted")));
+        for (const item of items) {
+          if (item === "hang") return;
+          if (typeof item === "number") await new Promise((r) => setTimeout(r, item));
+          else controller.enqueue(encoder.encode(`${item}\n`));
+        }
+        controller.close();
+      },
+    });
+    return Promise.resolve(new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } }));
+  };
+}
+const delta = (fields) => `data: ${JSON.stringify({ choices: [{ delta: fields }] })}`;
+
+test("a streamed reply is put together; reasoning text is not part of it", async () => {
+  const progress = [];
+  const fetchImpl = streamed([": keep-alive", delta({ reasoning: "Let me think {not json}" }), delta({ content: '{"sections":' }), "", delta({ content: '[{"a":1}]}' }), "data: [DONE]"]);
+  const client = createModelClient({ router: "https://router.test/v1", model: "m", key: KEY, fetchImpl });
+  assert.deepEqual(await client.chatJson([], { onProgress: (n) => progress.push(n) }), { sections: [{ a: 1 }] });
+  assert.deepEqual(progress, [12, 22]);
+});
+
+test("silence is limited separately before the first piece, between pieces, and in total", async () => {
+  const make = (items, limits) => createModelClient({ router: "https://router.test/v1", model: "m", key: KEY, fetchImpl: streamed(items), ...limits });
+  await assert.rejects(make(["hang"], { firstChunkMs: 20 }).chatJson([]), /did not start answering within/);
+  // Slow to start but then steady: allowed, because only the first wait is long.
+  assert.deepEqual(await make([40, delta({ content: "{}" })], { firstChunkMs: 200, idleMs: 20 }).chatJson([]), {});
+  await assert.rejects(make([delta({ content: "{" }), "hang"], { idleMs: 20 }).chatJson([]), /stopped sending in the middle/);
+  await assert.rejects(make([delta({ content: "{" }), 15, delta({ content: " " }), 15, delta({ content: " " }), "hang"], { idleMs: 30, totalMs: 25 }).chatJson([]), /took longer than/);
+});
+
+test("an error inside a stream is reported without the key", async () => {
+  const fetchImpl = streamed([`data: ${JSON.stringify({ error: { code: 429, message: `quota for ${KEY}` } })}`]);
+  const client = createModelClient({ router: "https://router.test/v1", model: "m", key: KEY, fetchImpl });
+  const error = await client.chatJson([]).catch((e) => e);
+  assert.equal(error.kind, "rate_limit");
+  assert.ok(!error.message.includes(KEY));
+});
+
+test("when the model cannot write, the answer shows the verified sections instead", async () => {
+  const timeout = new Response("deadline exceeded", { status: 504 });
+  const { outcome, answers, router } = await ask([PICKS, timeout]);
+  assert.deepEqual([outcome.answered, outcome.stats.evidenceOnly, router.requests.length], [true, true, 2]); // no repair after a timeout
+  const answer = answers.latest();
+  assert.equal(answer.evidence_only, true);
+  assert.ok(answer.claims.length >= 2 && answer.claims.every((c) => c.verified));
+  assert.ok(answer.gaps.some((g) => /did not write an answer/.test(g)));
+  assert.match(modeNote(outcome.stats), /only the verified sections/);
+});
+
+test("an opening quote is an exact part of the text", () => {
+  const text = "  Short.  A cottage food operation may sell bread; other foods need a permit. More text.";
+  assert.equal(openingQuote(text), "Short.  A cottage food operation may sell bread;");
+  assert.ok(text.includes(openingQuote(text)));
+  assert.equal(openingQuote("Too short"), null);
 });
 
 test("JSON is read through code fences and reasoning text", () => {
@@ -125,11 +189,11 @@ test("a failed quote gets exactly one repair call", async () => {
   assert.equal(still.answers.latest().claims[0].verified, false);
 });
 
-test("a malformed answer uses the single repair; still malformed means no answer", async () => {
+test("a malformed answer uses the single repair; still malformed shows the verified sections", async () => {
   const repaired = await ask([PICKS, { status: "answered" }, GOOD]);
   assert.deepEqual([repaired.outcome.answered, repaired.router.requests.length], [true, 3]);
   const failed = await ask([PICKS, "not json", "still not json"]);
-  assert.deepEqual([failed.outcome.answered, failed.router.requests.length, failed.answers.latest()], [false, 3, null]);
+  assert.deepEqual([failed.outcome.stats.evidenceOnly, failed.router.requests.length, failed.answers.latest().evidence_only], [true, 3, true]);
 });
 
 test("a denied source is never fetched, and a reference into it becomes a gap", async () => {
@@ -158,8 +222,8 @@ test("the section budget is never exceeded", async () => {
 test("the key never appears in events or the exported answer", async () => {
   const echo = new Response(`invalid key ${KEY}`, { status: 401 });
   const failed = await ask([PICKS, echo]);
-  assert.equal(failed.outcome.answered, false);
-  assert.ok(!JSON.stringify([failed.events, failed.outcome]).includes(KEY));
+  assert.equal(failed.outcome.stats.evidenceOnly, true);
+  assert.ok(!JSON.stringify([failed.events, failed.outcome, failed.answers.latest()]).includes(KEY));
   const ok = await ask([PICKS, GOOD]);
   assert.ok(!answerToJSON(ok.answers.latest(), ok.events.events).includes(KEY));
 });

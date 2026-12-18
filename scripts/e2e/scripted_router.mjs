@@ -265,6 +265,11 @@ function main() {
         messages: (body.messages || []).length,
         last_tool_result: String([...(body.messages || [])].reverse().find((m) => m.role === "tool")?.content ?? "").slice(0, 300),
         reply: reply.tools ? reply.tools.map((t) => t.name) : reply.json ? "json" : "text" });
+      // Fast mode asks for a stream; send its JSON in small pieces, as a real router does.
+      if (reply.json && body.stream) {
+        sse(res, { text: JSON.stringify(reply.json) });
+        return;
+      }
       if (reply.json) {
         res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
         res.end(JSON.stringify({ model: "ruletrail-scripted-test", choices: [{ index: 0, message: { role: "assistant", content: JSON.stringify(reply.json) }, finish_reason: "stop" }] }));
