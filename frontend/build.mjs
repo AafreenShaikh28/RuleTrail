@@ -70,7 +70,7 @@ function manifest(config, networkData) {
       note: "RuleTrail calls the publisher networks in allowed_peers only after the visitor agrees on the runtime's card. Direct retrieval of publisher files has its own per-origin consent dialog." },
     agent_mcp: { protocol: "nsdeploy-agent-mcp/v1", network: NETWORK, front_man: "navigator", available: false,
       reason: "This is a static bundle; a public MCP facade requires an application host." },
-    theme: { primary: "#23395b" },
+    theme: { primary: "#45364B" },
     linking: { protocol: "nsdeploy-link/v1",
       exports: [{ network: NETWORK, front_man: "navigator", aliases: [NETWORK, "navigator"], url: NETWORK }],
       imports: [], link_updates: { mode: "browser-local" } },

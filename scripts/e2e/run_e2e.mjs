@@ -87,11 +87,14 @@ const SETUP = `if (location.origin === ${JSON.stringify(new URL(APP).origin)}) {
   sessionStorage.setItem("nsweb-byok-tab-key", ${JSON.stringify(TEST_KEY)});
   sessionStorage.setItem("nsweb-byok-model", "ruletrail-scripted-test");
   sessionStorage.setItem("nsweb-byok-router", ${JSON.stringify(ROUTER)});
+  localStorage.setItem("ruletrail-mode", "agent");
 }`;
+// Scenario D runs the same page in Fast mode.
+const FAST_SETUP = SETUP.replace('"ruletrail-mode", "agent"', '"ruletrail-mode", "fast"');
 
-async function openApp(browser) {
+async function openApp(browser, setup = SETUP) {
   const page = await browser.newPage();
-  await page.goto(APP, { beforeLoad: SETUP });
+  await page.goto(APP, { beforeLoad: setup });
   await page.waitFor(`document.querySelector("#ns-input") && !document.querySelector("#ns-send").disabled && window.__nsweb`, { what: "the assistant to load" });
   return page;
 }
@@ -202,6 +205,26 @@ async function scenarioEscape(browser) {
   check("C: no rulebook data fetched from any publisher", PUBLISHERS.every((p) => dataRequests(p.name, before[p.name]).length === 0));
 }
 
+async function scenarioFast(browser) {
+  console.log("\nScenario D: Fast mode, allow all listed sources");
+  const page = await openApp(browser, FAST_SETUP);
+  const before = readLog("router").length;
+  await page.evaluate(`(() => { document.querySelector("#fast-question").value = ${JSON.stringify(QUESTION)}; document.querySelector("#fast-ask").click(); })()`);
+  await page.waitFor(`document.querySelector("dialog.consent-dialog[open]")`, { what: "the consent dialog" });
+  await clickButton(page, "Allow all listed");
+  await page.waitFor(`document.querySelector("#answer-card .mode-note") && !document.querySelector("#fast-ask").disabled`, { timeoutMs: 60000, what: "the Fast mode answer" });
+  const card = await page.evaluate(`({ note: document.querySelector("#answer-card .mode-note").textContent,
+    verified: document.querySelectorAll("#answer-card .claims .citation.is-verified").length,
+    unverified: document.querySelectorAll("#answer-card .unverified li").length,
+    cited: document.querySelectorAll("#tree-map .map-node.status-cited").length })`);
+  const steps = readLog("router").slice(before).map((e) => e.agent);
+  check("D: Fast mode shows verified citations", card.verified >= 4, `${card.verified} verified`);
+  check("D: the planted misquote stays unverified after one repair", card.unverified === 1 && steps.join(" ") === "fast_pick fast_write fast_repair", steps.join(" "));
+  check("D: the answer says how it was made", card.note.includes("3 model calls"), card.note);
+  check("D: map marks cited sections", card.cited >= 4, `${card.cited}`);
+  return page;
+}
+
 function keyChecks() {
   console.log("\nKey and credential checks (server logs)");
   const router = readLog("router");
@@ -233,7 +256,7 @@ async function main() {
   const browser = await Browser.launch({ headless: !HEADED });
   const pages = [];
   try {
-    for (const scenario of [scenarioAllow, scenarioDeny, scenarioEscape]) {
+    for (const scenario of [scenarioAllow, scenarioDeny, scenarioEscape, scenarioFast]) {
       try {
         const page = await scenario(browser);
         if (page) pages.push(page);

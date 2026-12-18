@@ -154,6 +154,18 @@ function answerWriter(messages) {
   const request = userText(messages);
   const start = request.indexOf(MARKER);
   const evidence = start >= 0 ? parseJson(request.slice(start + MARKER.length).trim()) || [] : [];
+  const draft = draftAnswer(evidence);
+
+  // The scripted writer submits once and does not use the offered revision, so the
+  // PLANTED quote stays on the card as not verified.
+  if (!calls.some((c) => c.name === "website_submit_answer")) {
+    return { tools: [toolCall("website_submit_answer", draft)] };
+  }
+  return { text: "(Scripted test reply) The answer is shown to the visitor." };
+}
+
+// The answer both modes' scripted writers give, from the evidence they were shown.
+function draftAnswer(evidence) {
   const cite = (source, section_id) => {
     const e = evidence.find((x) => x.source === source && x.section_id === section_id);
     return e ? { source, section_id, quote: e.quote } : null;
@@ -166,17 +178,12 @@ function answerWriter(messages) {
   const [a, b] = CONFLICT.map((p) => cite(p.source, p.section_id));
   const conflicts = a && b ? [{ topic: "Whether a county permit is needed for cottage food at events", a, b }] : [];
 
-  // The scripted writer submits once and does not use the offered revision, so the
-  // PLANTED quote stays on the card as not verified.
-  if (!calls.some((c) => c.name === "website_submit_answer")) {
-    return { tools: [toolCall("website_submit_answer", {
-      status: claims.length ? "partial" : "not_found",
-      summary: "(Scripted test answer) What the synthetic state, county and city rulebooks say about selling home-made bread at a Fernhill weekend market.",
-      claims: claims.filter((c) => c.citations.every(Boolean)), conflicts,
-      gaps: ["Sales tax is not covered by these rulebooks."],
-    })] };
-  }
-  return { text: "(Scripted test reply) The answer is shown to the visitor." };
+  return {
+    status: claims.length ? "partial" : "not_found",
+    summary: "(Scripted test answer) What the synthetic state, county and city rulebooks say about selling home-made bread at a Fernhill weekend market.",
+    claims: claims.filter((c) => c.citations.every(Boolean)), conflicts,
+    gaps: ["Sales tax is not covered by these rulebooks."],
+  };
 }
 
 const AGENTS = [
@@ -187,10 +194,30 @@ const AGENTS = [
 ];
 
 export function scriptedReply(body) {
+  const fast = fastMode(body.messages || []);
+  if (fast) return fast;
   const toolNames = (body.tools || []).map((t) => t.function?.name);
   const agent = AGENTS.find(([tool]) => toolNames.includes(tool));
   if (!agent) return { agent: "unknown", text: "(Scripted test reply) This test router only plays RuleTrail's four agents." };
   return { agent: agent[1], ...agent[2](body.messages || []) };
+}
+
+// ------------------------------------------------------------------ Fast mode
+
+// Fast mode sends no tools and asks for one JSON object per step. The step is named in the
+// system prompt; section texts arrive as JSON inside <publisher_data>.
+function fastMode(messages) {
+  const system = messages.find((m) => m.role === "system")?.content ?? "";
+  const step = system.match(/^RuleTrail Fast mode\. STEP: (\w+)/)?.[1];
+  if (!step) return null;
+  const blockText = userText(messages).match(/<publisher_data>\n([\s\S]*?)\n<\/publisher_data>/)?.[1];
+  const block = parseJson(blockText) || [];
+  if (step === "pick") {
+    const allowed = block.map((index) => index.source);
+    return { agent: "fast_pick", json: { sections: PLAN.filter((p) => allowed.includes(p.source)) } };
+  }
+  const evidence = block.map((s) => ({ source: s.source, section_id: s.section_id, title: s.title, quote: exactFirstSentence(s.text) }));
+  return { agent: `fast_${step}`, json: draftAnswer(evidence) };
 }
 
 // ------------------------------------------------------------------ HTTP
@@ -237,7 +264,17 @@ function main() {
       log({ time: new Date().toISOString(), origin, agent: reply.agent, key_matches: req.headers.authorization === `Bearer ${expectedKey}`,
         messages: (body.messages || []).length,
         last_tool_result: String([...(body.messages || [])].reverse().find((m) => m.role === "tool")?.content ?? "").slice(0, 300),
-        reply: reply.tools ? reply.tools.map((t) => t.name) : "text" });
+        reply: reply.tools ? reply.tools.map((t) => t.name) : reply.json ? "json" : "text" });
+      // Fast mode asks for a stream; send its JSON in small pieces, as a real router does.
+      if (reply.json && body.stream) {
+        sse(res, { text: JSON.stringify(reply.json) });
+        return;
+      }
+      if (reply.json) {
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ model: "ruletrail-scripted-test", choices: [{ index: 0, message: { role: "assistant", content: JSON.stringify(reply.json) }, finish_reason: "stop" }] }));
+        return;
+      }
       sse(res, reply);
     });
   }).listen(port, "127.0.0.1", () => console.log(`Scripted test router (not a model) at http://127.0.0.1:${port}/v1`));

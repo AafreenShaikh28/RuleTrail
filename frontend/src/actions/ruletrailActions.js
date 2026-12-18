@@ -4,15 +4,7 @@
 import { resolveAuthority } from "../verification/authority.js";
 import { isVerified } from "../verification/quoteVerifier.js";
 import { ConsentRequiredError } from "../networking/guardedFetch.js";
-
-const SOURCE = { type: "string", minLength: 3, maxLength: 64, description: "A source id from RuleTrail's directory." };
-const SECTION = { type: "string", minLength: 1, maxLength: 64, description: "A section id from the source's tree. Never guess one." };
-const QUOTE = { type: "string", minLength: 12, maxLength: 600, description: "Words copied exactly from the section text." };
-const CITATION = { type: "object", additionalProperties: false, required: ["source", "section_id", "quote"],
-  properties: { source: SOURCE, section_id: SECTION, quote: QUOTE } };
-const PROVISION = { type: "object", additionalProperties: false, required: ["source", "section_id"],
-  properties: { source: SOURCE, section_id: SECTION } };
-const object = (properties, required = Object.keys(properties)) => ({ type: "object", additionalProperties: false, required, properties });
+import { ANSWER_SCHEMA, PROVISION, SOURCE, object } from "./answerSchema.js";
 
 // Turn thrown errors into results the model can act on, keeping the reason.
 async function safely(run) {
@@ -93,16 +85,7 @@ export function createRuletrailActions({ session, broker, answers, events }) {
     {
       name: "submit_answer", effect: "write",
       description: "Show the answer to the visitor. Give claims with citations (quotes copied exactly), conflicts between provisions (both quotes), and gaps the sources do not answer. The browser checks every quote and what each publisher declares about authority itself; never decide which rule wins. A failed quote is shown as not verified, and the result lists it: you may then submit once more with it corrected or dropped.",
-      inputSchema: object({
-        status: { type: "string", enum: ["answered", "partial", "not_found", "needs_clarification"] },
-        summary: { type: "string", minLength: 10, maxLength: 800 },
-        claims: { type: "array", maxItems: 12, items: object({
-          text: { type: "string", minLength: 5, maxLength: 500 },
-          citations: { type: "array", minItems: 1, maxItems: 4, items: CITATION } }) },
-        conflicts: { type: "array", maxItems: 5, items: object({
-          topic: { type: "string", minLength: 3, maxLength: 200 }, a: CITATION, b: CITATION }) },
-        gaps: { type: "array", maxItems: 6, items: { type: "string", minLength: 3, maxLength: 300 } },
-      }, ["status", "summary", "claims", "conflicts", "gaps"]),
+      inputSchema: ANSWER_SCHEMA,
       execute: (args) => {
         const question = session.question;
         if (question && question.submissions >= MAX_SUBMISSIONS) {

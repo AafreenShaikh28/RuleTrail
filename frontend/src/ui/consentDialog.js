@@ -6,7 +6,7 @@
 // silently record a denial of every origin (that is what "Allow none" is for).
 import { el } from "./dom.js";
 
-export function openConsentDialog({ args, sources, consent }) {
+export function openConsentDialog({ args, sources, consent, reasonLabel = "The assistant's stated reason: " }) {
   return new Promise((resolve) => {
     const rows = args.sources.map((id) => {
       const source = sources.find((s) => s.id === id);
@@ -40,7 +40,7 @@ export function openConsentDialog({ args, sources, consent }) {
     };
     dialog.append(
       heading,
-      el("p", { class: "consent-reason" }, el("strong", { text: "The assistant's stated reason: " }), args.reason),
+      el("p", { class: "consent-reason" }, el("strong", { text: reasonLabel }), args.reason),
       el("p", { text: "Your browser will request public rulebook files (index and selected sections) directly from each origin you allow. These sites learn your IP address and which sections were read. Your AI key is never sent to them." }),
       el("ul", { class: "consent-list" }, rows.map((r) => el("li", {},
         el("label", { for: `consent-${r.id}`, style: r.source ? `--source:${r.source.color}` : null }, r.box, " ",

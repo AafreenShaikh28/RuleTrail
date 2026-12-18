@@ -11,54 +11,85 @@
 <link rel="stylesheet" href="app.css">
 <script type="module" src="site.js"></script>
 </head>
-<body>
+<body data-state="empty">
 <header class="masthead">
-  <div class="brand">
-    <span class="brand-mark" aria-hidden="true">RT</span>
-    <div>
-      <h1>RuleTrail</h1>
-      <p class="tagline">Federated vectorless search for the open agentic web</p>
+  <div class="masthead-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">RT</span>
+      <div>
+        <h1>RuleTrail</h1>
+        <p class="tagline">Federated vectorless search for the open agentic web</p>
+      </div>
     </div>
-  </div>
-  <div class="sources-bar">
-    <h2 class="visually-hidden">Publishers</h2>
-    <ul id="source-chips" class="chips" aria-label="Publishers and your consent decisions"></ul>
-    <button id="forget-consent" type="button" class="quiet">Forget consent decisions</button>
+    <div class="sources-bar">
+      <h2 class="visually-hidden">Publishers</h2>
+      <ul id="source-chips" class="chips" aria-label="Publishers and your consent decisions"></ul>
+      <button id="forget-consent" type="button" class="quiet">Forget consent decisions</button>
+    </div>
   </div>
 </header>
-<p class="synthetic-banner" role="note">Demo corpus: three synthetic rulebooks for a fictional jurisdiction. Not real law, not legal advice.</p>
 
-<main class="workspace">
-  <section id="assistant" class="panel ask" aria-labelledby="ask-heading">
-    <h2 id="ask-heading">Ask</h2>
-    <p class="assistant-note">Your question and the sections RuleTrail reads go to the AI provider you choose in AI model settings. Publisher sites are contacted only after you allow them, and never receive your key.</p>
-    <p id="assistant-status" role="status">Connecting… If this stays, the assistant could not load.</p>
-    <div id="agent-app">
-      <div data-ns-slot="header"></div>
-      <div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
-      <div data-ns-slot="settings"></div>
+<!-- The runtime mounts into #agent-app and fills the data-ns-slot elements inside it, so
+     the whole column is its mount: the settings sit by the question, the agent details
+     at the end. -->
+<main id="agent-app" class="page">
+  <section class="question-bar mode-fast" aria-labelledby="ask-heading">
+    <form id="fast-form" class="ask-form">
+      <div class="ask-top">
+        <h2 id="ask-heading"><label for="fast-question">Ask about selling food at markets in the fictional Commonwealth of Brightwater</label></h2>
+        <fieldset id="mode-switch" class="mode-switch">
+          <legend class="visually-hidden">How to answer</legend>
+          <label title="Two model calls; best for free and rate-limited models"><input type="radio" name="mode" value="fast" checked> Fast mode</label>
+          <label title="Four agents in the reference runtime"><input type="radio" name="mode" value="agent"> Agent mode</label>
+        </fieldset>
+      </div>
+      <div class="ask-row">
+        <input id="fast-question" type="text" maxlength="2000" minlength="3" required autocomplete="off" placeholder="For example: can I sell bread at a weekend market?">
+        <button id="fast-ask" type="submit" class="primary">Ask</button>
+      </div>
+      <ul id="fast-examples" class="examples" aria-label="Example questions"></ul>
+    </form>
+    <div class="ask-foot">
+      <p id="assistant-status" class="status-line" role="status">Connecting… If this stays, the assistant could not load.</p>
+      <details class="model-settings"><summary>⚙ AI model settings</summary><div data-ns-slot="settings"></div></details>
     </div>
+    <p class="assistant-note">Your question and the sections RuleTrail reads go to the AI provider you choose. Publishers are contacted only after you allow them, and never receive your key.</p>
   </section>
 
   <div class="results">
-    <section class="panel map" aria-labelledby="map-heading">
-      <div class="panel-head">
-        <h2 id="map-heading">Retrieval map</h2>
-        <p id="map-summary" class="map-summary"></p>
-      </div>
-      <ul id="map-legend" class="legend" aria-label="Map legend"></ul>
-      <div id="tree-map" class="tree-map-wrap"></div>
-      <div id="map-text" class="visually-hidden"></div>
-    </section>
-
-    <section class="panel answer" aria-labelledby="answer-heading">
-      <h2 id="answer-heading" tabindex="-1">Answer</h2>
+    <section class="answer" aria-labelledby="answer-heading">
+      <h2 id="answer-heading" class="visually-hidden" tabindex="-1">Answer</h2>
       <div id="answer-card" class="answer-card"></div>
     </section>
 
+    <aside class="side" aria-label="How RuleTrail got this answer">
+      <section class="panel how" aria-labelledby="how-heading">
+        <h2 id="how-heading">How we got this</h2>
+        <ol id="how-strip" class="how-strip"></ol>
+      </section>
+      <section class="panel map" aria-labelledby="map-heading">
+        <div class="panel-head">
+          <h2 id="map-heading">Retrieval map</h2>
+          <button id="map-toggle" type="button" aria-pressed="false">Show full map</button>
+        </div>
+        <p id="map-summary" class="map-summary"></p>
+        <div id="tree-map" class="tree-map-wrap"></div>
+        <div id="map-text" class="visually-hidden"></div>
+        <details class="legend-drawer"><summary>Map legend</summary><ul id="map-legend" class="legend" aria-label="Map legend"></ul></details>
+      </section>
+    </aside>
+
     <section class="panel trail" aria-labelledby="trail-heading">
-      <h2 id="trail-heading">Retrieval trail</h2>
-      <div id="timeline"></div>
+      <h2 id="trail-heading" class="visually-hidden">Retrieval trail</h2>
+      <details id="trail-drawer"><summary>Show full trail (<span id="trail-count">0</span> events)</summary><div id="timeline"></div></details>
+    </section>
+
+    <section class="panel agent-details" aria-labelledby="agents-heading">
+      <h2 id="agents-heading" class="visually-hidden">Agent details</h2>
+      <details id="agent-drawer"><summary>Agent details <span class="summary-hint">chat history, agents, developer tools</span></summary>
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
+      </details>
     </section>
   </div>
 </main>

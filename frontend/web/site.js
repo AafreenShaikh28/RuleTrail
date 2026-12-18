@@ -5,9 +5,13 @@ import { answers, broker, consent, events, session, sources } from "./src/app/ap
 import { openConsentDialog } from "./src/ui/consentDialog.js";
 import { renderAnswerCard, renderNoAnswer, renderWorking } from "./src/ui/answerCard.js";
 import { renderTimeline } from "./src/ui/timeline.js";
+import { deriveSteps, renderHowStrip } from "./src/ui/howStrip.js";
 import { answerToJSON, answerToMarkdown, download } from "./src/ui/exportAnswer.js";
 import { renderLegend, renderTreeMap } from "./src/visualization/treeMap.js";
 import { el } from "./src/ui/dom.js";
+import { createModelClient } from "./src/fast/modelClient.js";
+import { CONSENT_REASON, modeNote, runFast } from "./src/fast/pipeline.js";
+import { readModelSettings } from "./src/fast/settings.js";
 
 const GREETING = "Ask about selling food at markets in the fictional Commonwealth of Brightwater. I read only the sections I need from each publisher you allow, and every quote is checked.";
 
@@ -16,7 +20,14 @@ const ui = {
   frame: 0,
   questionStart: null, // first event of the current question
   pending: false, // a question is being worked on and has no answer yet
+  mode: "fast",
+  fastBusy: false,
+  stage: "", // what Fast mode is doing, shown on the working card
+  fullMap: false, // the map shows only the branches that were used, unless asked
+  highlight: [], // "source:section" keys of the key point under the pointer or focus
 };
+const MODE_KEY = "ruletrail-mode";
+const notes = new WeakMap(); // Fast mode answer -> the line shown under it
 
 // ---------------------------------------------------------------- announcements
 
@@ -36,21 +47,46 @@ function questionEvents() {
   return events.currentQuestion();
 }
 
+// What the trail calls a section: "State §4.3 · Sales at Markets and Events".
+const names = {
+  source: labelOf,
+  node(sourceId, nodeId) {
+    const source = sources.find((s) => s.id === sourceId);
+    const title = session.indexes.get(sourceId)?.nodes.get(nodeId)?.node.title;
+    const level = source ? `${source.level[0].toUpperCase()}${source.level.slice(1)}` : sourceId;
+    return `${level} §${String(nodeId).replace(/^s/, "")}${title ? ` · ${title}` : ""}`;
+  },
+};
+
+function applyHighlight() {
+  for (const node of document.querySelectorAll("#tree-map .map-node")) {
+    node.classList.toggle("is-highlighted", ui.highlight.includes(node.dataset.node));
+  }
+}
+
 function renderAll() {
   ui.frame = 0;
   const all = questionEvents();
+  // Before the first question the page shows only the question bar and the publishers.
+  document.body.dataset.state = all.length || answers.latest() ? "active" : "empty";
   if (all[0] && all[0] !== ui.questionStart) { ui.questionStart = all[0]; ui.pending = true; }
   if (ui.pending) {
     renderWorking(document.querySelector("#answer-card"), {
       question: all.find((e) => e.type === "question_started")?.question,
       read: all.filter((e) => e.type === "hash_verified").length,
-      checked: all.filter((e) => e.type === "quote_checked").length });
+      checked: all.filter((e) => e.type === "quote_checked").length,
+      stage: ui.fastBusy ? ui.stage : "" });
   }
   const shown = ui.replayPosition === null ? all : all.slice(0, ui.replayPosition);
   const { summary } = renderTreeMap(document.querySelector("#tree-map"),
-    { sources, indexes: session.indexes, events: shown, textContainer: document.querySelector("#map-text") });
+    { sources, indexes: session.indexes, events: shown, textContainer: document.querySelector("#map-text"), compact: !ui.fullMap });
   document.querySelector("#map-summary").textContent = summary;
-  renderTimeline(document.querySelector("#timeline"), all, { position: ui.replayPosition, onSeek: (p) => { ui.replayPosition = p; renderAll(); } });
+  applyHighlight();
+  const allowed = new Set(all.filter((e) => e.type === "source_approved").map((e) => e.source));
+  const sectionTotal = [...allowed].reduce((n, id) => n + (session.indexes.get(id)?.nodes.size || 0), 0);
+  renderHowStrip(document.querySelector("#how-strip"), deriveSteps(shown, { sectionTotal }));
+  document.querySelector("#trail-count").textContent = String(all.length);
+  renderTimeline(document.querySelector("#timeline"), all, { position: ui.replayPosition, names, onSeek: (p) => { ui.replayPosition = p; renderAll(); } });
   renderSourceChips();
 }
 
@@ -60,7 +96,7 @@ function scheduleRender() {
 
 // When the runtime's turn ends and no answer came, say so instead of "Working" forever.
 function turnEnded() {
-  if (!ui.pending) return;
+  if (!ui.pending || ui.fastBusy) return;
   ui.pending = false;
   const all = questionEvents();
   const approved = all.some((e) => e.type === "source_approved");
@@ -70,38 +106,49 @@ function turnEnded() {
     : denied
       ? "No publisher was allowed, so nothing was read and there is nothing to answer from. Ask again to choose publishers."
       : "No publisher was contacted: the consent request was closed without a decision. Ask again when you are ready to choose.";
-  renderNoAnswer(document.querySelector("#answer-card"), { question: all.find((e) => e.type === "question_started")?.question, reason, onRetry: askAgain });
+  // The chat sits in a closed drawer, so its last reply (a clarifying question, an error) is shown here.
+  const reply = document.querySelector("#ns-msgs")?.querySelectorAll(".ns-msg.bot");
+  renderNoAnswer(document.querySelector("#answer-card"), { question: all.find((e) => e.type === "question_started")?.question, reason,
+    onRetry: askAgain, reply: reply?.length ? reply[reply.length - 1].textContent.trim().slice(0, 600) : "" });
   announce(`No answer. ${reason}`);
 }
 
-// Resend a question through the runtime's own chat input, as if the visitor typed it.
+const agentsWorking = () => document.querySelector(".ns-inputbar")?.dataset.turnActive === "true";
+
+// Ask in the mode selected now. In Agent mode the question goes through the runtime's own
+// chat input and Send button, as if the visitor typed it there.
 function askAgain(question) {
+  if (ui.mode === "fast") { askFast(question); return; }
   const input = document.querySelector("#ns-input");
   const send = document.querySelector("#ns-send");
-  if (!input || !send || document.querySelector(".ns-inputbar")?.dataset.turnActive === "true") return;
+  if (!input || !send || agentsWorking()) return;
   input.value = question;
   input.dispatchEvent(new Event("input", { bubbles: true }));
   send.click();
-  input.focus();
 }
 
 function watchTurns() {
   const bar = document.querySelector(".ns-inputbar");
   if (!bar) return;
-  new MutationObserver(() => { if (bar.dataset.turnActive === "false") turnEnded(); })
-    .observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
+  new MutationObserver(() => {
+    const active = bar.dataset.turnActive === "true";
+    if (!ui.fastBusy) document.querySelector("#fast-ask").disabled = active;
+    if (!active) turnEnded();
+  }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
 }
 
 function renderSourceChips() {
   const list = document.querySelector("#source-chips");
   // Only offer to forget decisions when there is something to forget.
   document.querySelector("#forget-consent").hidden = !sources.some((s) => consent.status(new URL(s.base_url).origin) !== "undecided");
+  const word = { approved: ["✓", "allowed"], denied: ["✗", "denied"], undecided: ["○", "not asked yet"] };
   list.replaceChildren(...sources.map((s) => {
     const origin = new URL(s.base_url).origin;
     const status = consent.status(origin);
-    return el("li", { class: `chip consent-${status}`, style: `--source:${s.color}`, title: origin },
-      el("span", { class: "swatch", "aria-hidden": "true" }),
-      el("span", { class: "chip-level", text: s.level }), " ", s.label, " ", el("span", { class: "chip-status", text: status }));
+    const [icon, text] = word[status] || ["", status];
+    return el("li", { class: `chip consent-${status}`, style: `--source:${s.color}`, title: `${s.level} · ${origin}` },
+      el("span", { class: "dot", "aria-hidden": "true" }), el("span", { class: "chip-name", text: s.label }), " ",
+      el("span", { class: "chip-status" }, el("span", { "aria-hidden": "true", text: `${icon} ` }), text));
   }));
 }
 
@@ -126,7 +173,8 @@ function exportAnswer(kind) {
 
 function showAnswer(answer) {
   if (answer) ui.pending = false;
-  renderAnswerCard(document.querySelector("#answer-card"), answer, { sources, onOpenSource: openSource, onExport: exportAnswer });
+  renderAnswerCard(document.querySelector("#answer-card"), answer,
+    { sources, onOpenSource: openSource, onExport: exportAnswer, note: answer ? notes.get(answer) : "" });
   if (!answer) return;
   const verified = answer.claims.filter((c) => c.verified).length;
   const unverified = answer.claims.length - verified;
@@ -135,6 +183,89 @@ function showAnswer(answer) {
   announce(`Answer ready: ${plural(verified, "verified claim", "verified claims")}, ${unverified} not verified, `
     + `${plural(answer.conflicts.length, "conflict", "conflicts")}. `,
     el("a", { href: "#answer-heading", text: "Go to the answer" }));
+}
+
+// ---------------------------------------------------------------- Fast mode
+
+async function sameOriginJson(path) {
+  const response = await fetch(new URL(path, import.meta.url), { credentials: "omit" });
+  if (!response.ok) throw new Error(`${path} answered HTTP ${response.status}`);
+  return response.json();
+}
+
+function showNoAnswer(question, reason) {
+  renderAll(); // apply pending events first, so a queued redraw cannot bring back "Working"
+  ui.pending = false;
+  renderNoAnswer(document.querySelector("#answer-card"), { question, reason, onRetry: askAgain });
+  announce(`No answer. ${reason}`);
+}
+
+function setBusy(busy) {
+  ui.fastBusy = busy;
+  document.querySelector("#fast-ask").disabled = busy;
+  for (const input of document.querySelectorAll("#mode-switch input, #fast-examples button")) input.disabled = busy;
+}
+
+async function askFast(question) {
+  if (ui.fastBusy || agentsWorking()) return;
+  setBusy(true);
+  try {
+    document.body.dataset.state = "active";
+    // The runtime's own readers of the saved settings and its schema validator.
+    const [byok, { validateData }, manifest, network] = await Promise.all([
+      import("./runtime/byok.js"), import("./runtime/actions.js"),
+      sameOriginJson("./agent-manifest.json"), sameOriginJson("./ruletrail.network.json")]);
+    const settings = readModelSettings({ byok, manifest, network, publisherOrigins: sources.map((s) => new URL(s.base_url).origin) });
+    if (!settings.ok) { showNoAnswer(question, settings.reason); return; }
+    ui.replayPosition = null;
+    ui.stage = "Waiting for your permission to contact the publishers.";
+    const outcome = await runFast({
+      question, sources, session, events, answers, validate: validateData,
+      client: createModelClient(settings),
+      askConsent: (args) => openConsentDialog({ args: { ...args, reason: CONSENT_REASON }, sources, consent, reasonLabel: "Why: " }),
+      // Progress counts update the card only; screen readers hear each new step once.
+      onStage: (message, { quiet = false } = {}) => { ui.stage = message; if (!quiet) announce(message); scheduleRender(); },
+    });
+    if (!outcome.answered) { showNoAnswer(question, outcome.reason); return; }
+    // A repair that changed nothing still counts, so set the line from the final numbers.
+    notes.set(answers.latest(), modeNote(outcome.stats));
+    renderAll();
+    showAnswer(answers.latest());
+  } catch (error) {
+    console.error("Fast mode failed", error);
+    showNoAnswer(question, `Fast mode stopped: ${error.message}`);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function setMode(mode) {
+  ui.mode = mode === "agent" ? "agent" : "fast";
+  document.querySelector(".question-bar").classList.toggle("mode-fast", ui.mode === "fast");
+  document.querySelector(`#mode-switch input[value="${ui.mode}"]`).checked = true;
+  try { localStorage.setItem(MODE_KEY, ui.mode); } catch {}
+}
+
+async function startFastMode() {
+  let saved = "";
+  try { saved = localStorage.getItem(MODE_KEY) || ""; } catch {}
+  setMode(saved);
+  document.querySelector("#mode-switch").addEventListener("change", (event) => {
+    if (agentsWorking() || ui.fastBusy) { setMode(ui.mode); return; }
+    setMode(event.target.value);
+  });
+  const input = document.querySelector("#fast-question");
+  document.querySelector("#fast-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (input.value.trim().length >= 3) askAgain(input.value.trim());
+  });
+  try {
+    const { metadata } = await sameOriginJson("./ruletrail.network.json");
+    document.querySelector("#fast-examples").replaceChildren(...metadata.sample_queries.slice(0, 3).map((q) =>
+      el("li", {}, el("button", { type: "button", text: q, onclick: () => { input.value = q; askAgain(q); } }))));
+  } catch (error) {
+    console.error("Example questions could not be loaded", error);
+  }
 }
 
 // ---------------------------------------------------------------- runtime hooks
@@ -168,6 +299,8 @@ async function review(items) {
 
 async function partnerConsent(info) {
   const answer = Mount.defaultConsent(info);
+  // The runtime shows its card in the chat, which is in the Agent details drawer: open it.
+  document.querySelector("#agent-drawer").open = true;
   const cards = document.querySelectorAll("#ns-msgs .ns-consent");
   const card = cards[cards.length - 1];
   const title = card?.querySelector(".ns-consent-title");
@@ -223,8 +356,31 @@ document.querySelector("#forget-consent")?.addEventListener("click", () => {
   announce("Consent decisions cleared. RuleTrail will ask again before contacting any publisher.");
 });
 renderLegend(document.querySelector("#map-legend"));
+document.querySelector("#map-toggle").addEventListener("click", (event) => {
+  ui.fullMap = !ui.fullMap;
+  event.currentTarget.setAttribute("aria-pressed", String(ui.fullMap));
+  event.currentTarget.textContent = ui.fullMap ? "Show used branches only" : "Show full map";
+  renderAll();
+});
+// A key point under the pointer or focus lights up its sections on the map ...
+const answerCard = document.querySelector("#answer-card");
+const highlightFrom = (event) => {
+  ui.highlight = (event.target.closest?.("[data-cite]")?.dataset.cite || "").split(" ").filter(Boolean);
+  applyHighlight();
+};
+for (const type of ["mouseover", "focusin"]) answerCard.addEventListener(type, highlightFrom);
+for (const type of ["mouseleave", "focusout"]) answerCard.addEventListener(type, () => { ui.highlight = []; applyHighlight(); });
+// ... and clicking a section on the map goes to the key point that cites it.
+document.querySelector("#tree-map").addEventListener("click", (event) => {
+  const key = event.target.closest?.(".map-node")?.dataset.node;
+  const claim = key && answerCard.querySelector(`[data-cite~=${JSON.stringify(key)}]`);
+  if (!claim) return;
+  claim.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  claim.focus({ preventScroll: true });
+});
 showAnswer(null);
 renderAll();
 window.addEventListener("resize", scheduleRender);
+startFastMode();
 await Mount.start();
 watchTurns();

@@ -2,12 +2,16 @@
 // Moving it re-draws the map from the first k events; nothing is re-generated.
 import { el } from "./dom.js";
 
-export function describeEvent(e) {
-  const where = e.node ? ` ${e.source}:${e.node}` : e.source ? ` ${e.source}` : "";
+// names turns ids into what a reader recognizes ("State §4.3 · Sales at Markets and
+// Events"); without it, the raw ids are shown.
+const RAW_NAMES = { source: (id) => id, node: (source, id) => `${source}:${id}` };
+
+export function describeEvent(e, names = RAW_NAMES) {
+  const where = e.node ? ` ${names.node(e.source, e.node)}` : e.source ? ` ${names.source(e.source)}` : "";
   switch (e.type) {
     case "question_started": return `Question: ${e.question}`;
-    case "source_approved": return `Visitor allowed ${e.origin}`;
-    case "source_denied": return `Visitor denied ${e.origin}`;
+    case "source_approved": return `Visitor allowed${where} (${e.origin})`;
+    case "source_denied": return `Visitor denied${where} (${e.origin})`;
     case "budget_set": return `Read budget set to ${e.limit} sections`;
     case "fetched": return `Fetched ${new URL(e.url).pathname} from ${e.origin} (${e.bytes} bytes, ${e.ms} ms)`;
     case "fetch_failed": return `Fetch failed: ${e.url} — ${e.reason}`;
@@ -22,11 +26,19 @@ export function describeEvent(e) {
     case "hash_failed": return `Integrity check failed${where}: text did not match the publisher's hash, withheld`;
     case "section_failed": return `Section unavailable${where} — ${e.reason}`;
     case "budget_exhausted": return `Budget used up; not read:${where}`;
-    case "ref_followed": return `Followed ${e.ref}${where} → ${e.target_source}:${e.target_node}`;
-    case "ref_needs_consent": return `Reference ${e.ref}${where} needs consent for ${e.target_source}`;
+    case "ref_followed": return `Followed ${e.ref}${where} → ${names.node(e.target_source, e.target_node)}`;
+    case "ref_needs_consent": return `Reference ${e.ref}${where} needs consent for ${names.source(e.target_source)}`;
     case "ref_unresolved": return `Reference ${e.ref}${where} is unresolved`;
+    case "sections_picked": return e.method === "model"
+      ? `The model picked ${e.count} sections`
+      : `Keyword ranking (BM25) picked ${e.count} sections${e.reason ? `, because ${e.reason}` : ""}`;
+    case "model_call": {
+      const step = { pick: "choose sections", write: "write the answer", repair: "repair the answer" }[e.step] || e.step;
+      if (e.status === "retry") return `Model provider busy (HTTP ${e.http}); retrying: ${step}`;
+      return e.status === "ok" ? `Model call: ${step}` : `Model call failed (${step}): ${e.reason}`;
+    }
     case "quote_checked": return `Quote check${where}: ${e.status}`;
-    case "authority_applied": return `Authority${where} vs ${e.other_source}:${e.other_node}: ${e.outcome}`;
+    case "authority_applied": return `Authority${where} vs ${names.node(e.other_source, e.other_node)}: ${e.outcome.replace(/_/g, " ")}`;
     case "answer_submitted": return `Answer shown: ${e.verified} verified, ${e.unverified} unverified claims, ${e.conflicts} conflicts`;
     default: return e.type;
   }
@@ -52,7 +64,7 @@ function build(container, onSeekRef) {
   return parts;
 }
 
-export function renderTimeline(container, events, { position, onSeek }) {
+export function renderTimeline(container, events, { position, onSeek, names }) {
   const parts = built.get(container) || build(container, { current: onSeek });
   parts.onSeekRef.current = onSeek;
   const total = events.length;
@@ -72,7 +84,7 @@ export function renderTimeline(container, events, { position, onSeek }) {
   const followLive = live && list.scrollHeight - list.scrollTop - list.clientHeight < 24;
   if (total !== parts.count) {
     list.replaceChildren(...events.map((e) => el("li", { class: `event event-${e.type}` },
-      el("span", { class: "event-t", text: `${(e.t / 1000).toFixed(1)}s` }), " ", describeEvent(e))));
+      el("span", { class: "event-t", text: `${(e.t / 1000).toFixed(1)}s` }), " ", describeEvent(e, names))));
     parts.count = total;
   }
   [...list.children].forEach((li, i) => li.classList.toggle("future", i >= at));
