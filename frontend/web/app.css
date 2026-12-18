@@ -107,6 +107,11 @@ body[data-state="empty"] :is(.side, .panel.trail) { display: none; }
 .examples { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0 0 4px; overflow-x: auto; overscroll-behavior-x: contain; }
 .examples li { flex: none; }
 .examples button { border-radius: 999px; white-space: nowrap; }
+/* Replay a recorded run: beside the example questions, only when recordings exist. */
+.replay { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.replay-hint { color: var(--text-muted); }
+.recordings-list { flex-basis: 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.recordings-list button { text-align: left; }
 .ask-foot { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; justify-content: space-between; }
 .status-line { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); flex: 1 1 240px; }
 #agent-app .model-settings { border-top: 0; font-size: var(--fs-sm); }
@@ -146,6 +151,10 @@ body[data-state="active"] .assistant-note { display: none; }
 .assistant-reply { padding: 8px 12px; border-left: 3px solid var(--hairline); color: var(--text-muted); }
 
 /* verdict */
+/* A recorded run says so first, and cannot be dismissed. */
+.recording-label { margin: 0; padding: 6px 12px; border-radius: 8px; background: var(--grape-tint); color: var(--grape-deep); font-weight: 600; font-size: var(--fs-sm); }
+.reverify-status { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.badge.reverify.pending { color: var(--grape-deep); background: var(--grape-tint); }
 .verdict { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .verdict-meta { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .mode-note { color: var(--text-muted); font-size: var(--fs-sm); }

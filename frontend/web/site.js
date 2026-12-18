@@ -12,6 +12,8 @@ import { el } from "./src/ui/dom.js";
 import { createModelClient } from "./src/fast/modelClient.js";
 import { CONSENT_REASON, modeNote, runFast } from "./src/fast/pipeline.js";
 import { readModelSettings } from "./src/fast/settings.js";
+import { canSaveAsRecording, parseRecording, recordingInfo, recordingLabel, replayChoices, replayEvents, withRecording } from "./src/replay/recording.js";
+import { reverifyRecording } from "./src/replay/reverify.js";
 
 const GREETING = "Ask about selling food at markets in the fictional Commonwealth of Brightwater. I read only the sections I need from each publisher you allow, and every quote is checked.";
 
@@ -28,6 +30,8 @@ const ui = {
 };
 const MODE_KEY = "ruletrail-mode";
 const notes = new WeakMap(); // Fast mode answer -> the line shown under it
+const madeWith = new WeakMap(); // live answer -> {model, router_host, recorded_at, mode}, for "Save as recording"
+const replay = { answer: null, label: "", status: "" }; // the recorded run on show, if any
 
 // ---------------------------------------------------------------- announcements
 
@@ -167,15 +171,23 @@ function exportAnswer(kind) {
   const answer = answers.latest();
   if (!answer) return;
   if (kind === "json") download("ruletrail-answer.json", answerToJSON(answer, questionEvents()), "application/json");
+  else if (kind === "recording" && canSaveAsRecording(answer, madeWith.get(answer))) {
+    const info = madeWith.get(answer);
+    download(`ruletrail-recording-${info.recorded_at.slice(0, 10)}.json`, withRecording(answerToJSON(answer, questionEvents()), info), "application/json");
+  }
   else if (kind === "markdown") download("ruletrail-answer.md", answerToMarkdown(answer, sources), "text/markdown");
   else window.print();
 }
 
 function showAnswer(answer) {
   if (answer) ui.pending = false;
+  const recorded = answer && answer === replay.answer;
+  if (answer && !recorded && !madeWith.has(answer) && ui.mode === "agent") noteAgentModel(answer);
   renderAnswerCard(document.querySelector("#answer-card"), answer,
-    { sources, onOpenSource: openSource, onExport: exportAnswer, note: answer ? notes.get(answer) : "" });
-  if (!answer) return;
+    { sources, onOpenSource: openSource, onExport: exportAnswer, note: answer ? notes.get(answer) : "",
+      recording: recorded ? { label: replay.label, status: replay.status } : null,
+      canSave: !recorded && canSaveAsRecording(answer, madeWith.get(answer)) });
+  if (!answer || recorded) return;
   const verified = answer.claims.filter((c) => c.verified).length;
   const unverified = answer.claims.length - verified;
   // Announce without moving focus (the visitor may still be reading the chat), and give a
@@ -203,7 +215,7 @@ function showNoAnswer(question, reason) {
 function setBusy(busy) {
   ui.fastBusy = busy;
   document.querySelector("#fast-ask").disabled = busy;
-  for (const input of document.querySelectorAll("#mode-switch input, #fast-examples button")) input.disabled = busy;
+  for (const input of document.querySelectorAll("#mode-switch input, #fast-examples button, #replay button")) input.disabled = busy;
 }
 
 async function askFast(question) {
@@ -229,6 +241,7 @@ async function askFast(question) {
     if (!outcome.answered) { showNoAnswer(question, outcome.reason); return; }
     // A repair that changed nothing still counts, so set the line from the final numbers.
     notes.set(answers.latest(), modeNote(outcome.stats));
+    madeWith.set(answers.latest(), recordingInfo({ model: settings.model, router: settings.router, mode: "fast" }));
     renderAll();
     showAnswer(answers.latest());
   } catch (error) {
@@ -237,6 +250,81 @@ async function askFast(question) {
   } finally {
     setBusy(false);
   }
+}
+
+// Agent mode answers come from the runtime; note the model it used, for "Save as recording".
+async function noteAgentModel(answer) {
+  try {
+    const [byok, manifest, network] = await Promise.all([import("./runtime/byok.js"), sameOriginJson("./agent-manifest.json"), sameOriginJson("./ruletrail.network.json")]);
+    const settings = readModelSettings({ byok, manifest, network, publisherOrigins: sources.map((s) => new URL(s.base_url).origin) });
+    if (!settings.ok || madeWith.has(answer)) return;
+    madeWith.set(answer, recordingInfo({ model: settings.model, router: settings.router, mode: "agent" }));
+    if (answers.latest() === answer) showAnswer(answer);
+  } catch (error) {
+    console.error("Could not read the model settings", error);
+  }
+}
+
+// ---------------------------------------------------------------- recorded runs
+
+// A real run, saved with "Save as recording": its events are replayed through the trail,
+// map and strip, its answer is shown with a fixed label, and then every cited section is
+// read again from the live publishers (with consent) and every quote re-checked.
+async function loadRecording(file) {
+  if (ui.fastBusy || agentsWorking()) return;
+  setBusy(true);
+  try {
+    document.body.dataset.state = "active";
+    const { answer, events: recorded, recording } = parseRecording(await sameOriginJson(`./recordings/${file}`));
+    ui.replayPosition = null;
+    document.querySelector("#fast-question").value = answer.question || "";
+    session.startQuestion(answer.question || "Recorded question");
+    replayEvents(events, recorded);
+    renderAll(); // draws the replayed question, then the answer replaces "Working"
+    const pending = { ...answer,
+      claims: answer.claims.map((c) => ({ ...c, citations: c.citations.map((x) => ({ ...x, reverify: "pending" })) })),
+      conflicts: answer.conflicts.map((c) => ({ ...c, a: { ...c.a, reverify: "pending" }, b: { ...c.b, reverify: "pending" } })) };
+    replay.answer = pending;
+    replay.label = recordingLabel(recording);
+    replay.status = "Re-verifying: RuleTrail will ask before reading the cited sections again from each publisher.";
+    answers.add(pending);
+    announce(`${replay.label}. Re-verifying against the live publishers.`);
+    const result = await reverifyRecording({ answer, session, events, sources,
+      askConsent: (args) => openConsentDialog({ args, sources, consent, reasonLabel: "Why: " }) });
+    const all = [...result.claims.flatMap((c) => c.citations), ...result.conflicts.flatMap((c) => [c.a, c.b])];
+    const count = (mark) => all.filter((c) => c.reverify === mark).length;
+    replay.status = result.reverification.status === "reverified"
+      ? `Re-verified against the live publishers just now: ${count("now")} quotes found again, ${count("changed")} changed since recording.${result.reverification.reason ? ` ${result.reverification.reason}` : ""}`
+      : `Not re-verified: ${result.reverification.reason} The recorded checks are shown as they were.`;
+    replay.answer = result;
+    answers.add(result);
+    announce(replay.status);
+  } catch (error) {
+    console.error("The recording could not be loaded", error);
+    showNoAnswer(document.querySelector("#fast-question").value, `The recording could not be loaded: ${error.message}`);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function offerRecordings() {
+  let index;
+  try { index = await sameOriginJson("./recordings/index.json"); } catch { return; }
+  const { show, single, list } = replayChoices(index);
+  const box = document.querySelector("#replay");
+  if (!show) return;
+  const button = document.querySelector("#replay-recorded");
+  const menu = document.querySelector("#recordings-list");
+  menu.replaceChildren(...list.map((r) => el("li", {}, el("button", { type: "button",
+    text: `${r.title || r.question || r.file} · ${r.model || "model not recorded"} · ${String(r.date || "").slice(0, 10)}`,
+    onclick: () => { menu.hidden = true; button.setAttribute("aria-expanded", "false"); loadRecording(r.file); } }))));
+  button.addEventListener("click", () => {
+    if (single) { loadRecording(single.file); return; }
+    menu.hidden = !menu.hidden;
+    button.setAttribute("aria-expanded", String(!menu.hidden));
+  });
+  if (!single) button.setAttribute("aria-expanded", "false");
+  box.hidden = false;
 }
 
 function setMode(mode) {
@@ -382,5 +470,6 @@ showAnswer(null);
 renderAll();
 window.addEventListener("resize", scheduleRender);
 startFastMode();
+offerRecordings();
 await Mount.start();
 watchTurns();
