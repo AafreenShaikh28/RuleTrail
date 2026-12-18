@@ -31,6 +31,23 @@ Status: **proposed (Phase 0)**, validated so far by experiment E1. Sections mark
 Four origins in the demo: the frontend and three publishers (state, county, city of a
 **fictional** jurisdiction). Every one of them is a conforming agent site.
 
+### 1a. The page (answer first)
+
+Top to bottom: a dark masthead with the per-publisher consent chips; one question bar
+that drives both modes (in Agent mode it hands the question to the runtime's chat
+input); the answer card (verdict and count tiles, the conflict callout, key points with
+quotes behind "Show quote", unverified claims always open, gaps, the synthetic-corpus
+notice and exports); then "How we got this" (`src/ui/howStrip.js`, five steps derived
+from the event log) and a compact retrieval map, which sit in a sticky right column from
+1200px. The full trail and the runtime's own header, agent list and chat are in collapsed
+drawers. Before the first question only the question bar and three publisher cards show.
+
+Every colour is a custom property at the top of `frontend/web/app.css`. Grape is the one
+accent; status colours appear only on status elements, each with an icon and a word;
+publisher colours (from the frontend config) appear only as stripes, dots and map
+swatches. The runtime's widgets are restyled only through its `--ns-*` variables and
+selectors scoped to RuleTrail's containers; `vendor/` is unchanged.
+
 ## 2. Two federation paths (both required)
 
 **A. Spec peer loading (§3.2).** The navigator lists each publisher's network URL as a
