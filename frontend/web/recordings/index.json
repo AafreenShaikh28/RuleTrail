@@ -1,4 +1,8 @@
 {
   "format": "ruletrail-recordings/1",
-  "recordings": []
+  "recordings": [
+    { "file": "bread-market.json", "title": "Selling home-baked bread at a Fernhill weekend market",
+      "question": "Can I sell home-baked bread at a weekend market in Fernhill?",
+      "model": "openai/gpt-oss-120b", "date": "2026-12-18T05:45:56.714Z" }
+  ]
 }
