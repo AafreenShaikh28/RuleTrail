@@ -403,6 +403,22 @@ async function partnerConsent(info) {
   return decision;
 }
 
+// Marks for the official conformance check (data-agent-check): the runtime's own agent
+// chat and its AI model settings. The Fast mode question bar is not marked: the check
+// must drive the published agent network. Re-applied if the runtime redraws a control.
+const CHECK_MARKS = [["#ns-input", "input"], ["#ns-send", "send"], ["#ns-key", "key"], ["#ns-apply", "key-save"]];
+function markAgentControls() {
+  const root = document.querySelector("#agent-app");
+  const apply = () => {
+    for (const [selector, role] of CHECK_MARKS) {
+      const node = root.querySelector(selector);
+      if (node && node.dataset.agentCheck !== role) node.dataset.agentCheck = role;
+    }
+  };
+  apply();
+  new MutationObserver(apply).observe(root, { childList: true, subtree: true });
+}
+
 const Mount = {
   defaultReview: null,
   defaultConsent: null,
@@ -472,4 +488,5 @@ window.addEventListener("resize", scheduleRender);
 startFastMode();
 offerRecordings();
 await Mount.start();
+markAgentControls();
 watchTurns();

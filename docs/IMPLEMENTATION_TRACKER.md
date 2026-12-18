@@ -62,7 +62,7 @@ node scripts/e2e/run_e2e.mjs                      # browser test, scripted test 
 
 | Feature | Status | Proof |
 | --- | --- | --- |
-| Official conformance check on all four local sites | Done | `conformance/check_site.mjs … --local-site --scripted-only` (see the latest run in the commit history) |
+| Official conformance check on all four local sites | Done | `conformance/check_site.mjs <url> --local-site --scripted-only` from agentic-web commit `0cd82ff`, 2026-12-18: Result: PASS on `127.0.0.1:8080`, `localhost:8081`, `[::1]:8082` and `127.0.0.1:8083` (only warning: S2, no HTTPS locally). The frontend is driven through its `data-agent-check` marks. A real-model request (P2) was not run. |
 | Saved conformance reports in `docs/conformance/` | Not built | README has a TODO |
 | Public hosting of the four sites | Not built | Needs a hosting account |
 
