@@ -1,0 +1,15 @@
+RuleTrail
+Copyright 2026 Aafreen Shaikh and contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes the agentify-website skill and reference runtime of the Open
+Agentic Web project, vendored unchanged in vendor/agentify-website/:
+  Source:  https://github.com/cognizant-ai-labs/agentic-web/tree/main/skills/agentify-website
+  Commit:  295c757a81b70408c2fc8dce4f69ebde1fa45461 (2026-12-16)
+  License: Apache-2.0 (vendor/agentify-website/LICENSE and runtime/LICENSE.txt)
+The publisher CLI copies that runtime, unchanged, into every publisher site it builds.
+
+Demo corpus: the three rulebooks in publishers/ (state, county and city) are synthetic
+and describe a fictional jurisdiction. They are not real law and not legal advice. They
+are dedicated to the public domain under CC0-1.0, as declared in each publisher.yaml.

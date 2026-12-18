@@ -53,7 +53,20 @@ export function splitSummary(summary) {
 
 let quoteIds = 0;
 
-function citationView(citation, { sources, hidden = false, id = null }) {
+// Recorded runs: what re-checking each citation against the live publisher found.
+const REVERIFY_TEXT = {
+  pending: ["…", "re-verifying now", "pending"], now: ["✓", "re-verified now", "ok"],
+  changed: ["✗", "changed since recording", "bad"], still_not: ["✗", "re-checked now: still not found", "bad"],
+  not: ["○", "not re-verified", "neutral"],
+};
+function reverifyMark(citation) {
+  const entry = REVERIFY_TEXT[citation.reverify];
+  if (!entry) return null;
+  const [icon, word, tone] = entry;
+  return el("span", { class: `badge reverify reverify-${citation.reverify} ${tone}` }, el("span", { "aria-hidden": "true", text: `${icon} ` }), word);
+}
+
+function citationView(citation, { sources, hidden = false, id = null, mark = true }) {
   // Only a checked quote is typeset as a quote. An unverified one is the model's claim
   // about the publisher's text, so it is labelled as such and shown without quote marks.
   return el("figure", { class: `citation ${citation.verified ? "is-verified" : "is-unverified"}`, hidden, id },
@@ -62,6 +75,7 @@ function citationView(citation, { sources, hidden = false, id = null }) {
     el("figcaption", {},
       el("span", { class: `badge ${citation.verified ? "ok" : "bad"}` },
         el("span", { "aria-hidden": "true", text: citation.verified ? "✓ " : "✗ " }), VERIFICATION_TEXT[citation.verification] || citation.verification),
+      mark && reverifyMark(citation) ? [" ", reverifyMark(citation)] : null,
       " ", el("span", { class: "cite-source", text: sourceLabel(sources, citation.source) }),
       ` · §${citation.section_id.replace(/^s/, "")}${citation.title ? ` ${citation.title}` : ""} · ${pagesOf(citation)}`));
 }
@@ -69,7 +83,7 @@ function citationView(citation, { sources, hidden = false, id = null }) {
 // One verified citation: a muted line with the source and a button that reveals the quote.
 function citationLine(citation, { sources, onOpenSource }) {
   const id = `quote-${++quoteIds}`;
-  const figure = citationView(citation, { sources, hidden: true, id });
+  const figure = citationView(citation, { sources, hidden: true, id, mark: false }); // the line above carries the mark
   const toggle = el("button", { type: "button", class: "quote-toggle", "aria-expanded": "false", "aria-controls": id, text: "Show quote",
     onclick: () => {
       const open = figure.hidden;
@@ -80,7 +94,8 @@ function citationLine(citation, { sources, onOpenSource }) {
   return [
     el("p", { class: "claim-meta" },
       el("span", { class: "ok-mark", "aria-hidden": "true", text: "✓ " }),
-      el("span", { text: `${shortName(sources, citation)} · ${(VERIFICATION_TEXT[citation.verification] || citation.verification).toLowerCase()}` }),
+      el("span", { text: `${shortName(sources, citation)} · ${(VERIFICATION_TEXT[citation.verification] || citation.verification).toLowerCase()}${citation.reverify ? " when recorded" : ""}` }),
+      reverifyMark(citation) ? [" · ", reverifyMark(citation)] : null,
       onOpenSource ? [" · ", el("button", { type: "button", class: "link-button", onclick: () => onOpenSource(citation), text: "Open source" })] : null,
       " · ", toggle),
     figure,
@@ -104,6 +119,7 @@ function provisionView(citation, authority, sources, onOpenSource) {
     el("p", { class: "provision-meta" },
       el("span", { class: `badge ${citation.verified ? "ok" : "bad"}` },
         el("span", { "aria-hidden": "true", text: citation.verified ? "✓ " : "✗ " }), VERIFICATION_TEXT[citation.verification] || citation.verification),
+      reverifyMark(citation) ? [" ", reverifyMark(citation)] : null,
       citation.verified && onOpenSource ? [" ", el("button", { type: "button", class: "link-button", onclick: () => onOpenSource(citation), text: "Open source" })] : null),
     el("p", { class: "provision-declares", text: declarationLine(authority, citation.source, sources) }));
 }
@@ -159,7 +175,9 @@ function renderEmpty(container, sources) {
     el("p", { class: "notice", text: NOTICE })));
 }
 
-export function renderAnswerCard(container, answer, { sources, onOpenSource, onExport, note }) {
+// recording: for a recorded run, the fixed label ("Recorded run · model · date · not
+// generated now") and how re-verification went. It cannot be dismissed.
+export function renderAnswerCard(container, answer, { sources, onOpenSource, onExport, note, recording = null, canSave = false }) {
   if (!answer) {
     renderEmpty(container, sources);
     return;
@@ -177,6 +195,8 @@ export function renderAnswerCard(container, answer, { sources, onOpenSource, onE
 
   container.replaceChildren(
     el("header", { class: "answer-head verdict" },
+      recording ? el("p", { class: "recording-label" }, el("span", { "aria-hidden": "true", text: "⏵ " }), recording.label) : null,
+      recording?.status ? el("p", { class: "reverify-status", text: recording.status }) : null,
       el("p", { class: "verdict-meta" },
         el("span", { class: `badge status-${answer.status}` }, el("span", { "aria-hidden": "true", text: `${STATUS_ICON[answer.status] || "•"} ` }), STATUS_TEXT[answer.status] || answer.status),
         note ? [" · ", el("span", { class: "mode-note", text: note })] : null),
@@ -213,6 +233,7 @@ export function renderAnswerCard(container, answer, { sources, onOpenSource, onE
       el("p", { class: "foot-meta", text: `${plural(answer.sections_read.length, "section", "sections")} read (budget ${answer.budget.limit}). ${NOTICE}` }),
       onExport ? el("div", { class: "foot-actions" },
         el("button", { type: "button", onclick: () => onExport("json"), text: "Export JSON" }),
+        canSave ? el("button", { type: "button", class: "save-recording", onclick: () => onExport("recording"), text: "Save as recording" }) : null,
         el("button", { type: "button", onclick: () => onExport("markdown"), text: "Export Markdown" }),
         el("button", { type: "button", onclick: () => onExport("print"), text: "Print / PDF" })) : null),
   );

@@ -6,6 +6,10 @@
 //   A. allow all sources: the four agents fetch, verify and show an answer card;
 //   B. allow none: no publisher data is fetched and nothing is answered;
 //   C. close the consent dialog with Escape: same, nothing runs.
+//   D. Fast mode with all sources allowed.
+//   E. replay a recorded run with no key: the TEST FIXTURE recording
+//      (scripts/e2e/fixtures/TEST_FIXTURE_recording.json, served by request interception,
+//      never copied into dist) is replayed and re-verified against the live publishers.
 // Then it checks the server logs: no publisher received an Authorization header, a
 // cookie, or the test key, and the key went only to the router.
 //
@@ -20,6 +24,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Browser } from "./cdp.mjs";
 import { PLANTED_QUOTE } from "./scripted_router.mjs";
+
+const FIXTURE_FILE = "TEST_FIXTURE_recording.json";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
@@ -205,9 +211,25 @@ async function scenarioEscape(browser) {
   check("C: no rulebook data fetched from any publisher", PUBLISHERS.every((p) => dataRequests(p.name, before[p.name]).length === 0));
 }
 
+// Serve this page its own recordings/index.json and files, whatever frontend/dist ships.
+async function serveRecordings(browser, page, files) {
+  await page.send("Fetch.enable", { patterns: [{ urlPattern: "*/recordings/*" }] });
+  browser.listeners.add((message) => {
+    if (message.sessionId !== page.sessionId || message.method !== "Fetch.requestPaused") return;
+    const { requestId, request } = message.params;
+    const name = new URL(request.url).pathname.split("/recordings/")[1];
+    if (!(name in files)) { page.send("Fetch.fulfillRequest", { requestId, responseCode: 404, body: "" }); return; }
+    page.send("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "application/json" }],
+      body: Buffer.from(files[name]).toString("base64") });
+  });
+}
+
 async function scenarioFast(browser) {
   console.log("\nScenario D: Fast mode, allow all listed sources");
-  const page = await openApp(browser, FAST_SETUP);
+  const page = await browser.newPage();
+  await serveRecordings(browser, page, { "index.json": JSON.stringify({ format: "ruletrail-recordings/1", recordings: [] }) });
+  await page.goto(APP, { beforeLoad: FAST_SETUP });
+  await page.waitFor(`document.querySelector("#ns-input") && !document.querySelector("#ns-send").disabled && window.__nsweb`, { what: "the assistant to load" });
   const before = readLog("router").length;
   await page.evaluate(`(() => { document.querySelector("#fast-question").value = ${JSON.stringify(QUESTION)}; document.querySelector("#fast-ask").click(); })()`);
   await page.waitFor(`document.querySelector("dialog.consent-dialog[open]")`, { what: "the consent dialog" });
@@ -222,6 +244,49 @@ async function scenarioFast(browser) {
   check("D: the planted misquote stays unverified after one repair", card.unverified === 1 && steps.join(" ") === "fast_pick fast_write fast_repair", steps.join(" "));
   check("D: the answer says how it was made", card.note.includes("3 model calls"), card.note);
   check("D: map marks cited sections", card.cited >= 4, `${card.cited}`);
+  const extras = await page.evaluate(`({ replay: !document.querySelector("#replay").hidden, save: !!document.querySelector("#answer-card .save-recording") })`);
+  check("D: no replay button while recordings/index.json lists none", !extras.replay);
+  check("D: the scripted router's answer offers no Save as recording", !extras.save);
+  return page;
+}
+
+async function scenarioReplay(browser) {
+  console.log("\nScenario E: replay a recorded run (test fixture), with no model key");
+  const fixture = fs.readFileSync(path.join(ROOT, "scripts/e2e/fixtures", FIXTURE_FILE), "utf8");
+  const index = JSON.stringify({ format: "ruletrail-recordings/1", recordings: [{ file: FIXTURE_FILE, title: "Test fixture", model: "test fixture", date: "2026-01-01" }] });
+  const page = await browser.newPage();
+  // Serve the fixture to this page only; it is never copied into frontend/dist.
+  await serveRecordings(browser, page, { "index.json": index, [FIXTURE_FILE]: fixture });
+  // No key in this tab: a judge without a model key.
+  await page.goto(APP, { beforeLoad: `localStorage.setItem("ruletrail-mode", "fast");` });
+  await page.waitFor(`document.querySelectorAll("#fast-examples button").length > 0 && !document.querySelector("#replay").hidden`, { what: "the replay button" });
+  check("E: the replay button shows when the index lists a recording", true);
+  const routerBefore = readLog("router").length;
+  const readsBefore = PUBLISHERS.reduce((n, p) => n + dataRequests(p.name).length, 0);
+  await page.evaluate(`document.querySelector("#replay-recorded").click()`);
+  await page.waitFor(`document.querySelector("dialog.consent-dialog[open]")`, { what: "the re-verify consent dialog" });
+  const label = await page.evaluate(`document.querySelector("#answer-card .recording-label")?.textContent || ""`);
+  check("E: the recorded answer is labelled before anything is re-checked", /Recorded run · TEST FIXTURE: scripted test router, not a model · \d{4}-\d{2}-\d{2} · not generated now/.test(label), label);
+  await clickButton(page, "Allow all listed");
+  await page.waitFor(`/Re-verified/.test(document.querySelector("#answer-card .reverify-status")?.textContent || "")`, { timeoutMs: 30000, what: "re-verification" });
+  const card = await page.evaluate(`({ now: document.querySelectorAll("#answer-card .badge.reverify-now").length,
+    changed: document.querySelectorAll("#answer-card .badge.reverify-changed").length,
+    stillNot: document.querySelectorAll("#answer-card .badge.reverify-still_not").length,
+    pending: document.querySelectorAll("#answer-card .badge.reverify-pending").length,
+    save: !!document.querySelector("#answer-card .save-recording"),
+    label: !!document.querySelector("#answer-card .recording-label"),
+    notice: document.querySelector("#answer-card .notice")?.textContent || "",
+    cited: document.querySelectorAll("#tree-map .map-node.status-cited").length })`);
+  check("E: every unchanged quote is re-verified now", card.now >= 6 && card.pending === 0, `${card.now} re-verified`);
+  check("E: the altered quote is reported as changed since recording", card.changed === 1, `${card.changed}`);
+  check("E: the planted misquote is still not found", card.stillNot === 1, `${card.stillNot}`);
+  check("E: the label stays and no Save as recording is offered", card.label && !card.save);
+  check("E: the not-legal-advice notice stays on the answer", /not legal advice/.test(card.notice));
+  check("E: map marks the re-read sections", card.cited >= 4, `${card.cited}`);
+  const reads = PUBLISHERS.reduce((n, p) => n + dataRequests(p.name).length, 0) - readsBefore;
+  check("E: cited sections were read again from the live publishers", reads > 0, `${reads} requests`);
+  check("E: no model was called", readLog("router").length === routerBefore);
+  await page.screenshot(path.join(OUT, "scenario-e.png"));
   return page;
 }
 
@@ -256,7 +321,7 @@ async function main() {
   const browser = await Browser.launch({ headless: !HEADED });
   const pages = [];
   try {
-    for (const scenario of [scenarioAllow, scenarioDeny, scenarioEscape, scenarioFast]) {
+    for (const scenario of [scenarioAllow, scenarioDeny, scenarioEscape, scenarioFast, scenarioReplay]) {
       try {
         const page = await scenario(browser);
         if (page) pages.push(page);
