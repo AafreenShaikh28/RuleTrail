@@ -1,210 +1,360 @@
-/* Colour roles. Neutrals carry the page; navy is the one action colour; semantic colours
-   (ok, bad, warn, select) own bars, tints, badges and map glyphs. Publisher colours come from
-   each publisher's declared theme_color and appear only as small identity swatches next to
-   the publisher's name, never as a bar next to a verification state (the county's own
-   colour is green). Light theme only: the demo runs on a laptop or projector in a lit room. */
+/* RuleTrail colours. Every colour on the page is defined here once; other rules, and the
+   styles JS sets, use these variables. Grape is the one accent. Status colours appear only on
+   status elements, always with an icon and a word. Publisher colours (each publisher's own
+   theme_color, set as --source by JS) appear only as 3px stripes, dots and map swatches.
+   Lavender is never text on a light background; muted text uses --text-muted.
+   Light theme only: the demo runs on a laptop or projector in a lit room. */
 :root {
   color-scheme: light;
-  /* neutrals */
-  --paper: #f7f6f2; --card: #ffffff; --sunken: #f4f5f7;
-  --ink: #1a1d21; --muted: #5b6470; --faint: #6b7480; /* faint: 4.7:1 on white, the lightest text allowed */
-  --line: #d9dde3; --line-soft: #d5d9de;
-  /* action */
-  --accent: #23395b; --on-accent: #ffffff; --focus: #2f6fd6;
-  /* semantic */
-  --ok: #1f7a3f; --ok-strong: #0c3d1d; --ok-tint: #eef7f1; --ok-line: #9fcdb0;
-  --bad: #b3261e; --bad-tint: #fdf1ef; --bad-line: #e3a49e;
-  --warn: #9a6100; --warn-line: #e2b65a; --warn-tint: #fff3d6; --warn-wash: #fffaf0;
-  --select: #c77700;
-  /* structure */
-  --edge: #7a4fb3; --scrim: rgba(20, 24, 30, .45); --selection: #d6e2f5;
-  --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  /* brand */
+  --ash: #B5C2B7;
+  --lavender: #8C93A8;
+  --grape: #62466B;
+  --grape-deep: #45364B;
+  --shadow: #2D2327;
+  /* derived */
+  --page: #F4F6F4;
+  --surface: #FFFFFF;
+  --grape-tint: #EEEAF1;
+  --text: var(--shadow);
+  --text-muted: #5F6577;
+  --hairline: #B5C2B7;
+  --on-dark: #FFFFFF;
+  --scrim: rgba(45, 35, 39, .5);
+  /* status */
+  --ok: #2F6B45; --ok-tint: #E7EFE9;
+  --bad: #A33B3B; --bad-tint: #F8E9E9;
+  --warn: #8A5A12; --warn-tint: #F7EFDF;
+  /* type and shape */
+  --serif: Georgia, "Times New Roman", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs-sm: 13px; --fs-base: 15px; --fs-md: 18px; --fs-lg: 24px; --fs-xl: 30px;
+  --radius: 12px;
+  --column: 880px;
+  --side: 320px;
 }
+
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
+html { scroll-padding-top: 16px; }
+body { margin: 0; background: var(--page); color: var(--text); font: var(--fs-base)/1.5 var(--sans); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [hidden] { display: none !important; }
-a { color: var(--accent); }
-button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: .35rem .7rem; }
-button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-button.quiet, .link-button { background: none; border: none; color: var(--accent); text-decoration: underline; padding: .2rem .3rem; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-::selection { background: var(--selection); color: var(--ink); }
-.swatch { display: inline-block; flex: none; width: .65rem; height: .65rem; border-radius: 2px; background: var(--source, var(--faint)); vertical-align: 0; }
+a { color: var(--grape); }
+::selection { background: var(--grape-tint); color: var(--text); }
+:focus-visible { outline: 2px solid var(--grape); outline-offset: 2px; }
+/* Headings that only receive focus from script (to move screen readers) need no ring. */
+h2[tabindex="-1"]:focus, .consent-dialog h2:focus { outline: none; }
+h1, h2, h3, h4 { color: var(--text); }
 
-.masthead { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between;
-  padding: 1rem clamp(1rem, 3vw, 2rem); background: var(--card); border-bottom: 1px solid var(--line); }
-.brand { display: flex; gap: .8rem; align-items: center; }
-.brand-mark { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 6px; background: var(--accent); color: var(--on-accent); font: 700 1rem var(--serif); letter-spacing: .02em; }
-.brand h1 { margin: 0; font: 700 1.5rem/1.1 var(--serif); }
-.tagline { margin: .1rem 0 0; color: var(--muted); font-size: .9rem; }
-.sources-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.chips { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: 0; padding: 0; }
-.chip { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid var(--line); border-radius: 6px; padding: .2rem .55rem; background: var(--card); font-size: .82rem; }
-.chip-level { text-transform: uppercase; font-size: .7rem; letter-spacing: .05em; color: var(--muted); }
-.chip-status { font-family: var(--mono); font-size: .75rem; }
-.chip.consent-approved .chip-status { color: var(--ok); } .chip.consent-denied .chip-status { color: var(--bad); }
-.synthetic-banner { margin: 0; padding: .45rem clamp(1rem, 3vw, 2rem); background: var(--warn-tint); border-bottom: 1px solid var(--warn-line); font-size: .85rem; }
+/* Buttons: one primary (Ask); everything else is outlined. */
+button { font: inherit; font-size: var(--fs-sm); cursor: pointer; color: var(--text); background: var(--surface);
+  border: 1px solid var(--lavender); border-radius: 8px; padding: 6px 12px; min-height: 32px; }
+button:hover:not(:disabled) { background: var(--grape-tint); }
+button.primary { background: var(--grape-deep); border-color: var(--grape-deep); color: var(--on-dark); font-weight: 600; }
+button.primary:hover:not(:disabled) { background: var(--grape); border-color: var(--grape); }
+button.quiet, .link-button { background: none; border: none; min-height: 0; padding: 2px 4px; color: var(--grape); text-decoration: underline; text-underline-offset: 2px; }
+button.quiet:hover:not(:disabled), .link-button:hover:not(:disabled) { background: none; color: var(--grape-deep); }
+button:disabled { cursor: not-allowed; opacity: .55; }
+details > summary { cursor: pointer; }
+.swatch, .dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--source, var(--text-muted)); }
 
-/* Layout: Ask is a fixed-width rail; the results area gives the retrieval map its full width
-   (it needs about 900px to draw three rulebooks at 1:1), with the answer and the trail below it.
-   DOM order (ask, map, answer, trail) matches the visual order at every width. */
-.workspace { display: grid; grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr); gap: 1rem; padding: 1rem clamp(.75rem, 2vw, 1.5rem); align-items: start; }
-.results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 24rem); grid-template-areas: "map map" "answer trail"; gap: 1rem; align-items: start; min-width: 0; }
-.results > .map { grid-area: map; } .results > .answer { grid-area: answer; } .results > .trail { grid-area: trail; }
-.results > .trail { position: sticky; top: 1rem; }
-.panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; min-width: 0; }
-.panel h2 { margin: 0 0 .5rem; font: 600 1.15rem var(--serif); }
-.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: baseline; }
-.map-summary { margin: 0; color: var(--muted); font-size: .85rem; }
-.assistant-note { color: var(--muted); font-size: .85rem; }
+/* ---------- masthead: a dark band ---------- */
+.masthead { background: var(--shadow); color: var(--on-dark); }
+.masthead-inner { max-width: var(--column); margin: 0 auto; padding: 16px;
+  display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; }
+.brand { display: flex; gap: 12px; align-items: center; }
+.brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--grape); color: var(--on-dark); font: 700 var(--fs-base) var(--serif); }
+.brand h1 { margin: 0; color: var(--on-dark); font: 700 var(--fs-lg)/1.1 var(--sans); }
+.tagline { margin: 2px 0 0; color: var(--ash); font-size: var(--fs-sm); }
+.sources-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--text-muted); border-radius: 999px; font-size: var(--fs-sm); color: var(--on-dark); }
+.chip-name { font-weight: 600; }
+.chip-status { color: var(--ash); }
+/* On the dark band a grape outline would vanish: focus there is white. */
+.masthead :focus-visible { outline-color: var(--on-dark); }
+.masthead button.quiet { color: var(--ash); }
+.masthead button.quiet:hover:not(:disabled) { color: var(--on-dark); }
 
-/* Fast mode has its own question form; the runtime's chat stays for Agent mode, and its
-   settings panel serves both. */
-.mode-switch { display: flex; gap: 1rem; border: 1px solid var(--line); border-radius: 8px; margin: 0 0 .75rem; padding: .4rem .7rem; }
-.fast-form { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .75rem; }
-.fast-form textarea { font: inherit; padding: .5rem; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
-.fast-note { margin: 0; color: var(--muted); font-size: .85rem; }
-.examples { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
-.examples button { width: 100%; text-align: left; font-size: .85rem; }
-.mode-note { margin: .5rem 0 0; color: var(--muted); font-size: .8rem; }
-.panel.ask:not(.mode-fast) .fast-form { display: none; }
-.panel.ask.mode-fast #agent-app :is([data-ns-slot="header"], [data-ns-slot="chat"], [data-ns-slot="agents"]) { display: none; }
+/* ---------- page column ---------- */
+.page { max-width: var(--column); margin: 0 auto; padding: 24px 16px 16px; display: flex; flex-direction: column; gap: 16px; }
+.results { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.panel, .question-bar, .answer-card { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius); min-width: 0; }
+.panel { padding: 16px; }
+.panel h2 { margin: 0 0 8px; font: 600 var(--fs-md)/1.3 var(--sans); }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+.panel-head h2 { margin: 0; }
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* Before the first question only the question bar and the answer card's welcome show. */
+body[data-state="empty"] :is(.side, .panel.trail) { display: none; }
 
-/* retrieval map */
-.legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; list-style: none; padding: 0; margin: .3rem 0 .6rem; font-size: .78rem; color: var(--muted); }
-.legend li { display: inline-flex; align-items: center; gap: .3rem; }
-.legend-glyph { flex: none; overflow: visible; }
+/* ---------- question bar ---------- */
+.question-bar { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.ask-form { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.ask-top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.ask-top h2 { margin: 0; font: 600 var(--fs-md)/1.3 var(--sans); flex: 1 1 320px; }
+.mode-switch { display: inline-flex; margin: 0; padding: 2px; border: 1px solid var(--lavender); border-radius: 999px; }
+.mode-switch label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: var(--fs-sm); cursor: pointer; }
+.mode-switch input { margin: 0; accent-color: var(--grape); }
+.mode-switch label:has(input:checked) { background: var(--grape-tint); color: var(--grape-deep); font-weight: 600; }
+.mode-switch label:has(input:focus-visible) { outline: 2px solid var(--grape); outline-offset: 1px; }
+.ask-row { display: flex; gap: 8px; }
+.ask-row input { flex: 1; min-width: 0; font: inherit; font-size: var(--fs-base); color: var(--text); padding: 8px 12px; min-height: 40px;
+  background: var(--surface); border: 1px solid var(--lavender); border-radius: 8px; }
+.ask-row input::placeholder { color: var(--text-muted); }
+.ask-row button { min-height: 40px; padding: 8px 24px; font-size: var(--fs-base); }
+.examples { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0 0 4px; overflow-x: auto; overscroll-behavior-x: contain; }
+.examples li { flex: none; }
+.examples button { border-radius: 999px; white-space: nowrap; }
+.ask-foot { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; justify-content: space-between; }
+.status-line { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); flex: 1 1 240px; }
+#agent-app .model-settings { border-top: 0; font-size: var(--fs-sm); }
+#agent-app .model-settings > summary { padding: 0; color: var(--grape); text-decoration: underline; text-underline-offset: 2px; }
+#agent-app .model-settings .ns-settings-body { padding: 0; font-size: var(--fs-sm); }
+#agent-app .model-settings .ns-settings-body :is(input, select, button) { font-size: var(--fs-sm); }
+.model-settings[open] { flex-basis: 100%; }
+.model-settings[open] > summary { margin-bottom: 8px; }
+.assistant-note { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+/* Agent mode asks through the same form: site.js passes the question to the runtime chat.
+   Once an answer is on the page the bar gets shorter, so the verdict and the conflict fit
+   on a laptop screen; the note on where data goes stays in the welcome screen and in the
+   consent dialog. */
+body[data-state="active"] .ask-top h2 { font-size: var(--fs-base); }
+body[data-state="active"] .assistant-note { display: none; }
+
+/* ---------- answer card ---------- */
+.answer { min-width: 0; container: answer / inline-size; }
+.answer-card { padding: 20px 24px; }
+.answer-card :target, .answer-card [tabindex="-1"] { scroll-margin-top: 16px; }
+.answer-card h3 { margin: 0 0 12px; font: 600 var(--fs-md)/1.3 var(--sans); }
+.answer-card > section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.answer-card .empty { color: var(--text-muted); }
+.notice { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* empty state */
+.empty-state .lede { margin: 0 0 16px; font-size: var(--fs-md); }
+.publisher-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.publisher-card { padding: 12px 16px; border: 1px solid var(--hairline); border-left: 3px solid var(--source, var(--hairline)); border-radius: 0 8px 8px 0; }
+.publisher-card h3 { margin: 0; font-size: var(--fs-base); }
+.publisher-level { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--text-muted); }
+.publisher-card p { margin: 4px 0 0; font-size: var(--fs-sm); }
+
+/* working and no-answer states */
+.working-head { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.retry { margin: 16px 0 0; }
+.assistant-reply { padding: 8px 12px; border-left: 3px solid var(--hairline); color: var(--text-muted); }
+
+/* verdict */
+.verdict { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.verdict-meta { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.mode-note { color: var(--text-muted); font-size: var(--fs-sm); }
+.answer-question { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.summary-label { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.verdict-headline { margin: 0; font: 600 var(--fs-xl)/1.2 var(--sans); }
+.verdict-headline.long { font-size: var(--fs-lg); }
+.answer-summary { margin: 0; font-size: var(--fs-base); }
+.count-tiles { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 4px 0 0; padding: 0; }
+.count-tile > :is(a, span) { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 8px; text-decoration: none; color: var(--text); background: var(--page); border: 1px solid var(--hairline); }
+.count-tile > a:hover .tile-word { text-decoration: underline; }
+.tile-count { font-weight: 700; font-size: var(--fs-md); }
+.tile-word { font-size: var(--fs-sm); }
+.count-tile.tile-ok > * { color: var(--ok); background: var(--ok-tint); border-color: var(--ok-tint); }
+.count-tile.tile-bad > * { color: var(--bad); background: var(--bad-tint); border-color: var(--bad-tint); }
+.count-tile.tile-warn > * { color: var(--warn); background: var(--warn-tint); border-color: var(--warn-tint); }
+.count-tile.tile-none > * { color: var(--text-muted); }
+
+/* badges: status tints, each with an icon and a word */
+.badge { display: inline-flex; align-items: center; gap: 2px; font: 600 var(--fs-sm)/1.3 var(--sans); padding: 2px 8px; border-radius: 999px; color: var(--text-muted); background: var(--page); }
+.badge.ok, .badge.status-answered { color: var(--ok); background: var(--ok-tint); }
+.badge.bad, .badge.status-not_found { color: var(--bad); background: var(--bad-tint); }
+.badge.warn, .badge.status-partial, .badge.status-needs_clarification { color: var(--warn); background: var(--warn-tint); }
+.badge.working { color: var(--grape-deep); background: var(--grape-tint); }
+
+/* conflicts */
+.conflict { padding: 16px; border: 1px solid var(--hairline); border-radius: 8px; }
+.conflict + .conflict { margin-top: 12px; }
+.conflict h4 { margin: 0 0 8px; font: 600 var(--fs-base)/1.3 var(--sans); }
+.authority-outcome { margin: 0 0 12px; }
+.provisions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@container answer (max-width: 600px) { .provisions { grid-template-columns: 1fr; } }
+.provision { min-width: 0; padding: 0 0 0 12px; border-left: 3px solid var(--source, var(--hairline)); }
+.provision-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: var(--fs-sm); color: var(--text-muted); }
+.provision-head > :first-child { color: var(--text); font-weight: 600; }
+.provision-source { font-weight: 600; }
+.provision-quote { margin: 8px 0; font: var(--fs-base)/1.5 var(--serif); }
+.provision-quote::before { content: "“"; } .provision-quote::after { content: "”"; }
+.provision-quote.claimed { font: italic var(--fs-sm)/1.5 var(--sans); color: var(--text-muted); }
+.provision-quote.claimed::before, .provision-quote.claimed::after { content: none; }
+.provision-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); }
+.provision-declares, .authority-explanation, .fine-print { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* key points and unverified claims */
+.claims { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.key-point { padding: 4px 0 4px 12px; border-left: 3px solid var(--source, var(--hairline)); border-radius: 0; }
+.key-point:focus-visible { outline-offset: 4px; }
+.claim-text { margin: 0; font-weight: 600; }
+.claim-meta { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); color: var(--text-muted); }
+.ok-mark { color: var(--ok); font-weight: 700; }
+.cite-source { color: var(--text-muted); }
+.quote-toggle { min-height: 28px; padding: 2px 10px; }
+.citation { margin: 8px 0 0; padding: 12px 16px; border-radius: 8px; background: var(--ok-tint); }
+.citation.is-unverified { background: var(--bad-tint); border: 1px dashed var(--bad); }
+.citation blockquote { margin: 0 0 8px; font: var(--fs-base)/1.5 var(--serif); }
+.citation blockquote::before { content: "“"; } .citation blockquote::after { content: "”"; }
+.citation blockquote.claimed { font: italic var(--fs-sm)/1.5 var(--sans); color: var(--text-muted); }
+.citation blockquote.claimed::before, .citation blockquote.claimed::after { content: none; }
+.citation figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); color: var(--text-muted); }
+.claimed-label { margin: 0 0 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--bad); }
+.unverified h3 { color: var(--bad); }
+.unverified li { border-left-style: dashed; }
+.gaps ul { margin: 0; padding-left: 20px; }
+
+.answer-foot { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hairline); font-size: var(--fs-sm); color: var(--text-muted); }
+.foot-meta { margin: 0 0 12px; }
+.foot-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Map click → claim: the claim the visitor came from is marked. */
+.key-point.is-highlighted, .key-point:target { background: var(--grape-tint); }
+
+/* ---------- how we got this ---------- */
+.how-strip { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.step { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 8px; transition: background-color .3s ease, color .3s ease; }
+.step-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); border: 1px solid var(--hairline); background: var(--surface); }
+.step-name { font-weight: 600; font-size: var(--fs-sm); }
+.step-detail, .step-problem { font-size: var(--fs-sm); color: var(--text-muted); }
+.step-detail::before, .step-problem::before { content: " · "; }
+.step-word { font-weight: 600; }
+.step-done .step-icon { color: var(--ok); background: var(--ok-tint); border-color: var(--ok-tint); }
+.step-active { background: var(--grape-tint); }
+.step-active .step-icon { color: var(--on-dark); background: var(--grape); border-color: var(--grape); }
+.step-failed .step-icon { color: var(--bad); background: var(--bad-tint); border-color: var(--bad-tint); }
+.step-failed .step-word, .step-problem { color: var(--bad); }
+.step-pending .step-name { color: var(--text-muted); font-weight: 400; }
+.step-pending .step-icon { border-color: transparent; background: none; }
+.step-active .step-icon { animation: step-pulse 1.4s ease-in-out infinite; }
+@keyframes step-pulse { 50% { opacity: .55; } }
+
+/* ---------- retrieval map ---------- */
+.map-summary { margin: 8px 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#map-toggle[aria-pressed="true"] { background: var(--grape-tint); }
 .tree-map-wrap { overflow-x: auto; overscroll-behavior-x: contain; }
-.tree-map { display: block; max-width: none; font: 12px var(--sans); }
-.map-source-card { fill: var(--sunken); stroke: var(--line); }
-.map-source-swatch { fill: var(--source); }
-.map-source-card { stroke-width: 1; }
-.map-source-title { font: 600 13.5px var(--sans); fill: var(--ink); }
-.map-source-meta { fill: var(--muted); font-size: 11.5px; }
-.map-note { fill: var(--muted); font-size: 12.5px; }
-.map-branch { fill: none; stroke: var(--line-soft); }
-/* Node glyphs: shape carries the state as well as colour (see nodeGlyph in treeMap.js). */
-.map-node .glyph-shape { fill: var(--card); stroke: var(--line-soft); stroke-width: 1.5; }
-.map-node .glyph-mark { fill: none; stroke: var(--card); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.map-node text { fill: var(--faint); paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
-.map-node.status-listed .glyph-shape { stroke: var(--faint); } .map-node.status-listed text { fill: var(--muted); }
-.map-node.status-inspected .glyph-shape { stroke: var(--accent); stroke-width: 2.5; } .map-node.status-inspected text { fill: var(--ink); }
-.map-node.status-dead-end .glyph-shape { stroke: var(--muted); stroke-dasharray: 2 2; } .map-node.status-dead-end text { fill: var(--muted); }
-.map-node.status-selected .glyph-shape { stroke: var(--select); stroke-width: 2.2; } .map-node.status-selected .glyph-dot { fill: var(--select); }
-.map-node.status-selected text { fill: var(--ink); font-weight: 600; }
-.map-node.status-verified .glyph-shape { fill: var(--ok); stroke: var(--ok); } .map-node.status-verified text { fill: var(--ink); font-weight: 600; }
-.map-node.status-cited .glyph-shape { fill: var(--ok); stroke: var(--ok-strong); stroke-width: 2; } .map-node.status-cited text { fill: var(--ok-strong); font-weight: 700; }
-.map-node.status-failed .glyph-shape { fill: var(--bad); stroke: var(--bad); } .map-node.status-failed text { fill: var(--bad); font-weight: 600; }
 .tree-map-wrap:focus-visible { outline-offset: 4px; border-radius: 4px; }
-.map-ref-edge { fill: none; stroke: var(--edge); stroke-width: 2; stroke-dasharray: 5 3; }
+.tree-map { display: block; max-width: none; font: var(--fs-sm) var(--sans); }
+.map-source-card { fill: var(--page); stroke: var(--hairline); stroke-width: 1; }
+.map-source-swatch { fill: var(--source); }
+.map-source-title { font: 600 14px var(--sans); fill: var(--text); }
+.map-source-meta { fill: var(--text-muted); font-size: 12px; }
+.map-read-track { fill: var(--surface); stroke: var(--hairline); }
+.map-read-bar { fill: var(--grape); }
+.map-note { fill: var(--text-muted); font-size: 12px; }
+.map-branch { fill: none; stroke: var(--hairline); }
+.map-node .glyph-shape { fill: var(--surface); stroke: var(--lavender); stroke-width: 1.5; }
+.map-node .glyph-mark { fill: none; stroke: var(--surface); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.map-node text { fill: var(--text-muted); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.map-node.status-inspected .glyph-shape { stroke: var(--grape); stroke-width: 2.2; } .map-node.status-inspected text { fill: var(--text); }
+.map-node.status-dead-end .glyph-shape { stroke: var(--text-muted); stroke-dasharray: 2 2; }
+.map-node.status-selected .glyph-shape { stroke: var(--warn); stroke-width: 2.2; } .map-node.status-selected .glyph-dot { fill: var(--warn); }
+.map-node.status-selected text { fill: var(--text); font-weight: 600; }
+.map-node.status-verified .glyph-shape { fill: var(--ok); stroke: var(--ok); } .map-node.status-verified text { fill: var(--text); font-weight: 600; }
+.map-node.status-cited .glyph-shape { fill: var(--ok); stroke: var(--shadow); stroke-width: 2; } .map-node.status-cited text { fill: var(--ok); font-weight: 700; }
+.map-node.status-failed .glyph-shape { fill: var(--bad); stroke: var(--bad); } .map-node.status-failed text { fill: var(--bad); font-weight: 600; }
+#tree-map .map-node.status-cited, #tree-map .map-node.status-verified { cursor: pointer; }
+.map-node.is-highlighted .glyph-shape { stroke: var(--grape); stroke-width: 3; }
+.map-node.is-highlighted text { fill: var(--grape-deep); font-weight: 700; }
+.map-ref-edge { fill: none; stroke: var(--grape); stroke-width: 2; stroke-dasharray: 5 3; }
+.legend-drawer { margin-top: 8px; font-size: var(--fs-sm); }
+.legend-drawer > summary { color: var(--grape); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 0; margin: 8px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend-glyph { flex: none; overflow: visible; }
 
-/* retrieval trail (replay) */
-.timeline-controls { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; font-size: .85rem; }
-.timeline-label { display: flex; flex: 1 1 12rem; gap: .5rem; align-items: center; min-width: 0; }
-.timeline-controls input[type=range] { flex: 1; min-width: 0; width: 100%; margin: 0; }
-.event-list { max-height: 16rem; overflow: auto; margin: .6rem 0 0; padding-left: 2.2rem; font: 12px/1.45 var(--mono); overflow-wrap: anywhere; }
-.results > .trail .event-list { max-height: calc(100vh - 9rem); }
-/* Not yet reached in replay: lighter, but still readable (faint is 4.7:1). */
-.event.future { color: var(--faint); }
-.event.future .event-t { color: var(--faint); }
-.timeline-empty { margin: 0; color: var(--muted); font-size: .85rem; }
-.event-t { color: var(--muted); }
+/* ---------- full trail and agent details drawers ---------- */
+.panel.trail, .panel.agent-details { padding: 12px 16px; }
+#trail-drawer > summary, #agent-drawer > summary { font-weight: 600; }
+.summary-hint { font-weight: 400; font-size: var(--fs-sm); color: var(--text-muted); margin-left: 8px; }
+#trail-drawer[open] > summary, #agent-drawer[open] > summary { margin-bottom: 12px; }
+.timeline-controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: var(--fs-sm); }
+.timeline-label { display: flex; flex: 1 1 200px; gap: 8px; align-items: center; min-width: 0; }
+.timeline-controls input[type=range] { flex: 1; min-width: 0; width: 100%; margin: 0; accent-color: var(--grape); }
+.event-list { max-height: 384px; overflow: auto; margin: 12px 0 0; padding-left: 36px; font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }
+.event.future, .event.future .event-t { color: var(--text-muted); opacity: .8; }
+.timeline-empty { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.event-t { color: var(--text-muted); }
 .event-hash_failed, .event-fetch_failed, .event-index_failed, .event-section_failed { color: var(--bad); }
 .event-hash_verified { color: var(--ok); }
 
-/* answer card */
-.answer-card .empty { color: var(--muted); }
-.answer-head { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
-.answer-question { margin: 0; font: italic 1rem var(--serif); }
-.working-head { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; margin-bottom: .4rem; }
-.retry { margin: .75rem 0 0; }
-/* Tally: the answer at a glance, each count a link to its section. */
-.tally { display: flex; flex-wrap: wrap; gap: .35rem .5rem; list-style: none; margin: .35rem 0 0; padding: 0; font-size: .82rem; font-weight: 600; }
-.tally a { display: inline-block; padding: .15rem .55rem; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; background: var(--card); }
-.tally a:hover { text-decoration: underline; }
-.tally .tally-ok { color: var(--ok); border-color: var(--ok-line); background: var(--ok-tint); }
-.tally .tally-bad { color: var(--bad); border-color: var(--bad-line); background: var(--bad-tint); }
-.tally .tally-warn { color: var(--warn); border-color: var(--warn-line); background: var(--warn-tint); }
-.tally .tally-neutral { color: var(--muted); }
-/* The model's own summary is labelled first and set as plain body text: it carries no authority. */
-.summary-label { margin: 1rem 0 .2rem; font-size: .8rem; color: var(--muted); }
-.answer-summary { margin: 0 0 .4rem; font: 1rem/1.55 var(--sans); }
-.answer-card :target { scroll-margin-top: 1rem; }
-.answer-card h3 { font: 600 1rem var(--serif); margin: 1rem 0 .4rem; border-top: 1px solid var(--line); padding-top: .7rem; }
-.claims { padding-left: 1.2rem; }
-.claim-text { margin: .2rem 0; font-weight: 600; }
-/* Verified: solid green border on a green tint. Unverified: dashed red border, so the two
-   differ by line style as well as hue. */
-.citation { margin: .35rem 0 .8rem; padding: .5rem .75rem; border: 1px solid var(--ok-line); background: var(--ok-tint); border-radius: 6px; }
-.citation.is-unverified { border: 1.5px dashed var(--bad); background: var(--bad-tint); }
-.claimed-label { margin: 0 0 .2rem; font-size: .78rem; font-weight: 600; color: var(--bad); }
-.citation blockquote { margin: 0 0 .3rem; font: .95rem/1.5 var(--serif); }
-.citation blockquote::before { content: "“"; } .citation blockquote::after { content: "”"; }
-.citation blockquote.claimed { font: italic .92rem/1.5 var(--sans); color: var(--muted); }
-.citation blockquote.claimed::before, .citation blockquote.claimed::after { content: none; }
-.citation figcaption { font-size: .78rem; color: var(--muted); }
-.badge { display: inline-block; font: 600 .72rem var(--sans); padding: .1rem .45rem; border-radius: 999px; border: 1px solid; }
-.badge.ok { color: var(--ok); background: var(--ok-tint); } .badge.bad { color: var(--bad); background: var(--bad-tint); } .badge.warn { color: var(--warn); background: var(--warn-tint); }
-.badge.working { color: var(--accent); background: var(--sunken); } .badge.neutral { color: var(--muted); background: var(--sunken); }
-.badge.status-answered { color: var(--ok); } .badge.status-partial, .badge.status-needs_clarification { color: var(--warn); } .badge.status-not_found { color: var(--bad); }
-.unverified h3 { color: var(--bad); }
-.conflict { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; margin: .5rem 0; }
-.conflict.unresolved { border-color: var(--warn-line); background: var(--warn-wash); }
-.conflict h4 { margin: 0 0 .3rem; font: 600 .95rem var(--serif); }
-.authority-outcome { margin: 0 0 .6rem; }
-.panel.answer { container: answer / inline-size; }
-.provisions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-/* The two provisions sit side by side only when the answer panel itself is wide enough. */
-@container answer (max-width: 36rem) { .provisions { grid-template-columns: 1fr; gap: 1rem; } }
-.provision { border-top: 1px solid var(--line); padding-top: .4rem; min-width: 0; }
-.provision-head { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; font-size: .82rem; }
-.provision-name { display: inline-flex; align-items: baseline; gap: .35rem; }
-.provision-level { text-transform: uppercase; color: var(--muted); font-size: .7rem; letter-spacing: .05em; }
-.provision-doc, .fine-print, .authority-explanation { font-size: .8rem; color: var(--muted); margin: .25rem 0; }
-.declarations { font-size: .8rem; margin: .2rem 0; }
-.answer-foot { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .7rem; font-size: .82rem; color: var(--muted); }
-.foot-meta { margin: 0 0 .6rem; }
-.foot-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* ---------- the runtime's widgets, restyled only inside RuleTrail's containers ---------- */
+#agent-app {
+  --ns-font: var(--sans);
+  --ns-bg: var(--surface);
+  --ns-fg: var(--text);
+  --ns-primary: var(--grape-deep);
+  --ns-accent: var(--grape);
+  --ns-border: var(--hairline);
+  --ns-panelbg: var(--surface);
+  --ns-msgbg: var(--page);
+  --ns-muted: var(--text-muted);
+}
+#agent-app .assistant-panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 480px; }
+#agent-app [data-ns-slot="agents"] { max-height: 320px; overflow: auto; }
 
-/* consent dialog */
-.consent-dialog { max-width: 36rem; border: 1px solid var(--line); border-radius: 10px; padding: 1.2rem 1.4rem; }
+/* ---------- consent dialog ---------- */
+.consent-dialog { max-width: 576px; color: var(--text); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius); padding: 24px; }
 .consent-dialog::backdrop { background: var(--scrim); }
-.consent-dialog h2 { margin-top: 0; font: 600 1.2rem var(--serif); }
-.consent-list { list-style: none; padding: 0; } .consent-list li { margin: .45rem 0; }
-.consent-list code { font-size: .8rem; background: var(--sunken); padding: .05rem .3rem; border-radius: 4px; }
-.consent-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
-.consent-buttons .decline { color: var(--bad); }
+.consent-dialog h2 { margin-top: 0; font: 600 var(--fs-md) var(--sans); }
+.consent-list { list-style: none; padding: 0; }
+.consent-list li { margin: 8px 0; }
+.consent-list label { display: inline-flex; align-items: center; gap: 6px; padding-left: 8px; border-left: 3px solid var(--source, var(--hairline)); }
+.consent-list input { accent-color: var(--grape); }
+.consent-list code { font-size: var(--fs-sm); background: var(--page); padding: 1px 4px; border-radius: 4px; }
+.consent-reason, .consent-budget { font-size: var(--fs-sm); }
+.consent-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .consent-buttons .later { margin-left: auto; }
-.consent-note { margin: .6rem 0 0; color: var(--muted); font-size: .8rem; }
-button:disabled { cursor: not-allowed; opacity: .55; }
+.consent-note { margin: 12px 0 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.assistant-review .assistant-decline { color: var(--text); border-color: var(--lavender); }
 
-.site-foot { padding: 1rem clamp(1rem, 3vw, 2rem) 2rem; color: var(--muted); font-size: .82rem; }
+.site-foot { max-width: var(--column); margin: 0 auto; padding: 16px 16px 32px; color: var(--text-muted); font-size: var(--fs-sm); }
 
-/* Wide screens: the answer moves up beside the map; the trail sits under the map.
-   The second row is 1fr so the tall answer's extra height lands below the trail, not between map and trail. */
-@media (min-width: 1700px) {
-  .results { grid-template-columns: minmax(0, 1fr) minmax(26rem, 32rem); grid-template-areas: "map answer" "trail answer"; grid-template-rows: auto 1fr; }
-  .results > .trail { position: static; }
-  .results > .trail .event-list { max-height: 24rem; }
+/* ---------- wide screens: a sticky side column for the strip and the map ---------- */
+@media (min-width: 1200px) {
+  body[data-state="active"] .page { max-width: calc(var(--column) + var(--side) + 56px);
+    display: grid; grid-template-columns: minmax(0, var(--column)) var(--side); gap: 16px 24px; align-items: start; }
+  body[data-state="active"] .results { display: contents; }
+  body[data-state="active"] .question-bar { grid-column: 1; grid-row: 1; }
+  body[data-state="active"] .answer { grid-column: 1; grid-row: 2; }
+  body[data-state="active"] .side { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+  body[data-state="active"] .panel.trail { grid-column: 1 / -1; grid-row: 3; }
+  body[data-state="active"] .agent-details { grid-column: 1 / -1; grid-row: 4; }
+  body[data-state="active"] .masthead-inner { max-width: calc(var(--column) + var(--side) + 56px); }
+  /* The question is in the input right above; screen readers and print still get it here. */
+  body[data-state="active"] .verdict .answer-question { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-/* Medium screens: one results column (map, answer, trail). */
-@media (max-width: 1199px) {
-  .workspace { grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr); }
-  .results { grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "answer" "trail"; }
-  .results > .trail { position: static; }
-  .results > .trail .event-list { max-height: 24rem; }
+
+/* ---------- phones ---------- */
+@media (max-width: 600px) {
+  .page { padding: 16px 8px; }
+  .answer-card { padding: 16px; }
+  .verdict-headline { font-size: var(--fs-lg); }
+  .verdict-headline.long { font-size: var(--fs-md); }
+  .ask-row button { padding: 8px 16px; }
+  .masthead-inner { padding: 12px; }
 }
-@media (max-width: 800px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .step { transition: none; }
+  .step-active .step-icon { animation: none; }
+}
+
+/* Print: the answer only, every quote expanded. */
 @media print {
-  .masthead .sources-bar, .panel.ask, .panel.map, .panel.trail, .site-foot, .answer-foot button { display: none; }
-  .workspace, .results { display: block; } .panel { border: none; }
+  body { background: var(--surface); }
+  .masthead .sources-bar, .question-bar, .side, .panel.trail, .panel.agent-details, .site-foot, .answer-foot button, .quote-toggle, .claim-meta .link-button, .provision-meta .link-button { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  .masthead { background: none; color: var(--text); }
+  .brand h1 { color: var(--text); }
+  .tagline { color: var(--text-muted); }
+  .answer-card { border: none; padding: 0; }
+  .citation[hidden] { display: block !important; }
 }
-
-/* The template's assistant.css puts chat and the agents list side by side (240px rail).
-   RuleTrail's Ask panel is narrow, so stack them: chat first, agents below. */
-#assistant .assistant-panels { grid-template-columns: minmax(0, 1fr); }
-#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 560px; }
-#agent-app [data-ns-slot="agents"] { max-height: 20rem; overflow: auto; }
