@@ -47,10 +47,12 @@
         <input id="fast-question" type="text" maxlength="2000" minlength="3" required autocomplete="off" placeholder="For example: can I sell bread at a weekend market?">
         <button id="fast-ask" type="submit" class="primary">Ask</button>
       </div>
-      <ul id="fast-examples" class="examples" aria-label="Example questions"></ul>
-      <div id="replay" class="replay" hidden>
-        <button id="replay-recorded" type="button">⏵ Replay a recorded run <span class="replay-hint">(no key needed)</span></button>
-        <ul id="recordings-list" class="recordings-list" aria-label="Recorded runs" hidden></ul>
+      <div class="suggestions">
+        <ul id="fast-examples" class="examples" aria-label="Example questions"></ul>
+        <div id="replay" class="replay" hidden>
+          <button id="replay-recorded" type="button">⏵ Replay a recorded run <span class="replay-hint">(no key needed)</span></button>
+          <ul id="recordings-list" class="recordings-list" aria-label="Recorded runs" hidden></ul>
+        </div>
       </div>
     </form>
     <div class="ask-foot">

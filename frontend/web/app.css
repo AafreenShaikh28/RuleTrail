@@ -104,13 +104,17 @@ body[data-state="empty"] :is(.side, .panel.trail) { display: none; }
   background: var(--surface); border: 1px solid var(--lavender); border-radius: 8px; }
 .ask-row input::placeholder { color: var(--text-muted); }
 .ask-row button { min-height: 40px; padding: 8px 24px; font-size: var(--fs-base); }
-.examples { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0 0 4px; overflow-x: auto; overscroll-behavior-x: contain; }
-.examples li { flex: none; }
-.examples button { border-radius: 999px; white-space: nowrap; }
+/* Example questions and the replay button share one wrapping line of text flow: every
+   example stays visible, no scroll bar (shown always on some systems) sits over them,
+   and the replay button takes the space left on the last line. */
+.suggestions { margin-bottom: -8px; }
+.examples { display: inline; list-style: none; margin: 0; padding: 0; }
+.examples li { display: inline-block; max-width: 100%; margin: 0 8px 8px 0; vertical-align: top; }
+.examples button { border-radius: 16px; text-align: left; }
 /* Replay a recorded run: beside the example questions, only when recordings exist. */
-.replay { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.replay { display: inline-block; max-width: 100%; margin: 0 0 8px; vertical-align: top; }
 .replay-hint { color: var(--text-muted); }
-.recordings-list { flex-basis: 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.recordings-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .recordings-list button { text-align: left; }
 .ask-foot { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; justify-content: space-between; }
 .status-line { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); flex: 1 1 240px; }
@@ -127,6 +131,7 @@ body[data-state="empty"] :is(.side, .panel.trail) { display: none; }
    consent dialog. */
 body[data-state="active"] .ask-top h2 { font-size: var(--fs-base); }
 body[data-state="active"] .assistant-note { display: none; }
+body[data-state="active"] :is(.question-bar, .ask-form) { gap: 8px; }
 
 /* ---------- answer card ---------- */
 .answer { min-width: 0; container: answer / inline-size; }
