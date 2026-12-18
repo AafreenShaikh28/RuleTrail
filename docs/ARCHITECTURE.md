@@ -121,12 +121,22 @@ runtime:
     │                                       real, BM25 over titles and summaries (top 8)
  4. read, follow references once    code    hash-checked, budget 16; a reference into a
     │                                       source not allowed becomes a gap
- 5. write the answer                MODEL   JSON in the submit_answer shape
+ 5. find conflict candidates        code    pairs of read sections that a publisher's
+    │                                       authority declaration names together (≤6)
+ 6. write the answer                MODEL   JSON in the submit_answer shape; the pairs are
+    │                                       listed as "Pairs to check for disagreement"
     │
     verify in code ── failed quote or malformed JSON ──► one repair call (MODEL)
     │
  answer card
 ```
+
+Step 5 makes declared conflicts harder to miss. It uses the same `applies` test as
+`resolveAuthority` (`src/fast/conflictCandidates.js`) and logs a `conflict_candidates`
+event. The prompt names only the two sections and the topic, not which publisher claims
+authority. The model reports a conflict only if the provisions disagree, with an exact
+quote from each. Code never adds a conflict itself; a reported one is verified and
+resolved like any other.
 
 **Agent mode** is the four-agent network of §4, unchanged.
 

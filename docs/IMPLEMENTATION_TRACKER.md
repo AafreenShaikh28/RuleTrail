@@ -40,7 +40,7 @@ node scripts/e2e/run_e2e.mjs                      # browser test, scripted test 
 | Declared authority for conflicts | Done | `authority.test.mjs` |
 | Agent tools and in-code re-verification of submitted answers | Done | `actions.test.mjs` |
 | Agent mode: four agents in the reference runtime | Done (scripted) | Browser test scenario A, with the scripted test router |
-| Fast mode pipeline (pick, read, write, one repair, BM25 fallback, evidence-only) | Done (scripted) | `fast.test.mjs`; browser test scenario D |
+| Fast mode pipeline (pick, read, conflict candidates, write, one repair, BM25 fallback, evidence-only) | Done (scripted) | `fast.test.mjs`, `conflictCandidates.test.mjs`; browser test scenario D |
 | Model key goes only to the router, never to publishers, logs or exports | Done | `fast.test.mjs`; browser test key and credential checks |
 | Answer card, retrieval map, "How we got this", trail | Done | `mapState.test.mjs`, `howStrip.test.mjs`; browser test scenarios A and D |
 | JSON and Markdown export | Done | Browser test scenario A |
