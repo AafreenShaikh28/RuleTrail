@@ -1,4 +1,7 @@
-// Retrieval map: one column per publisher, each rulebook drawn as an outline tree.
+// Retrieval map: one block per publisher, each rulebook drawn as an outline tree. Blocks sit
+// side by side when there is room and stack when there is not (the side column, phones).
+// Compact (the default) draws only the branches that hold a section that was read, cited,
+// opened or failed, and counts the rest.
 // Colours come from deriveMapState (events only). Unloaded sources show their consent
 // state. Followed cross-references are drawn as curves between nodes.
 //
@@ -11,13 +14,18 @@ import { deriveMapState, nodeStatus } from "./mapState.js";
 // The map is drawn at 1:1 (SVG width/height in px equal to its viewBox), so its text keeps
 // the size set in app.css. Below MIN_COLUMN per publisher the wrapper scrolls sideways
 // instead of shrinking the drawing.
-const ROW = 19;
+const ROW = 21;
 const INDENT = 14;
-const HEADER = 60;
+const HEADER = 64;
 const COLUMN_GAP = 24;
+const STACK_GAP = 16;
+const GUTTER = 16; // stacked blocks leave room on the left for cross-reference curves
 const MIN_COLUMN = 200;
-const LABEL_CHAR = 6.6; // average px per character at the 12px label size
-const TITLE_CHAR = 7.9; // at the 13.5px semibold title size
+const LABEL_CHAR = 7.1; // average px per character at the 13px label size
+const TITLE_CHAR = 8.4; // at the 15px semibold title size
+// States that keep a branch visible in the compact map.
+const ACTIVE = new Set(["cited", "verified", "failed", "selected", "dead-end", "inspected"]);
+const CONSENT_WORD = { approved: "allowed", denied: "denied", undecided: "not asked yet" };
 
 export const STATUS_LABELS = {
   cited: "Cited in the answer", verified: "Read, hash verified", failed: "Failed integrity or fetch",
@@ -117,40 +125,69 @@ function describeMap(sources, indexes, state) {
   return el("ul", {}, items, edges);
 }
 
-export function renderTreeMap(container, { sources, indexes, events, textContainer }) {
+// Which rows to draw: all of them, or (compact) the active nodes and their ancestors.
+function visibleRows(rows, sourceId, state, compact) {
+  if (!compact) return rows;
+  const parentOf = new Map(rows.map((r) => [r.node.id, r.parent]));
+  const keep = new Set();
+  for (const { node } of rows) {
+    if (!ACTIVE.has(nodeStatus(state.nodes[`${sourceId}:${node.id}`]))) continue;
+    for (let id = node.id; id && !keep.has(id); id = parentOf.get(id)) keep.add(id);
+  }
+  return rows.filter((r) => keep.has(r.node.id));
+}
+
+export function renderTreeMap(container, { sources, indexes, events, textContainer, compact = false }) {
   const state = deriveMapState(events);
-  const minWidth = MIN_COLUMN * sources.length + COLUMN_GAP * (sources.length - 1);
-  const width = Math.max(Math.floor(container.clientWidth || 900), minWidth);
-  const columnWidth = (width - COLUMN_GAP * (sources.length - 1)) / sources.length;
+  const available = Math.floor(container.clientWidth || 900);
+  const sideBySide = MIN_COLUMN * sources.length + COLUMN_GAP * (sources.length - 1);
+  const stacked = available < sideBySide;
+  const width = Math.max(available, stacked ? MIN_COLUMN + GUTTER : sideBySide);
+  const columnWidth = stacked ? width - GUTTER : (width - COLUMN_GAP * (sources.length - 1)) / sources.length;
   const positions = new Map(); // "source:id" -> {x, y}
-  let height = HEADER + 40;
+  let height = 0, top = 0;
   const layers = { defs: svg("defs"), edges: svg("g", { class: "map-edges" }), columns: svg("g") };
 
   sources.forEach((source, column) => {
-    const x0 = column * (columnWidth + COLUMN_GAP);
+    const x0 = stacked ? GUTTER : column * (columnWidth + COLUMN_GAP);
+    const y0 = stacked ? top : 0;
     const info = state.sources[source.id] || { consent: "undecided" };
-    // Clip each column to its own box: a label wider than the estimate (CJK, long words)
-    // can never run into the next publisher's column.
-    const clipId = `map-clip-${column}`;
-    layers.defs.append(svg("clipPath", { id: clipId }, svg("rect", { x: x0, y: 0, width: columnWidth, height: 100000 })));
-    const group = svg("g", { class: `map-source consent-${info.consent}`, "clip-path": `url(#${clipId})` });
-    group.append(
-      svg("rect", { x: x0, y: 0, width: columnWidth, height: 48, rx: 6, class: "map-source-card" }),
-      // The publisher's own colour, as the same identity swatch used on the chips.
-      svg("rect", { x: x0 + 10, y: 10.5, width: 10, height: 10, rx: 2, class: "map-source-swatch", style: `--source:${source.color}` }),
-      svg("text", { x: x0 + 26, y: 20, class: "map-source-title", text: truncate(source.label, Math.floor((columnWidth - 36) / TITLE_CHAR)) }),
-      svg("text", { x: x0 + 10, y: 38, class: "map-source-meta", text: `${source.level} · ${new URL(source.base_url).host} · ${info.consent}` }),
-    );
     const index = indexes.get(source.id);
-    if (!index || !info.loaded) {
+    const loaded = index && info.loaded;
+    const all = loaded ? flatten(index.tree.nodes) : [];
+    const rows = visibleRows(all, source.id, state, compact);
+    const read = all.filter(({ node }) => ["cited", "verified"].includes(nodeStatus(state.nodes[`${source.id}:${node.id}`]))).length;
+    const hidden = all.length - rows.length;
+    const blockHeight = HEADER + 12 + Math.max(rows.length, 1) * ROW + (loaded && hidden ? ROW : 0);
+
+    // Clip each block to its own box: a label wider than the estimate (CJK, long words)
+    // can never run into the next publisher's block.
+    const clipId = `map-clip-${column}`;
+    layers.defs.append(svg("clipPath", { id: clipId }, svg("rect", { x: x0, y: y0, width: columnWidth, height: blockHeight })));
+    const group = svg("g", { class: `map-source consent-${info.consent}`, "clip-path": `url(#${clipId})` });
+    const meta = [source.level, CONSENT_WORD[info.consent] || info.consent, loaded ? `read ${read} of ${all.length}` : null].filter(Boolean).join(" · ");
+    group.append(
+      svg("rect", { x: x0, y: y0, width: columnWidth, height: 52, rx: 8, class: "map-source-card" }),
+      // The publisher's own colour, as the same identity dot used on the chips.
+      svg("circle", { cx: x0 + 15, cy: y0 + 17, r: 5, class: "map-source-swatch", style: `--source:${source.color}` }),
+      svg("text", { x: x0 + 27, y: y0 + 22, class: "map-source-title", text: truncate(source.label, Math.floor((columnWidth - 37) / TITLE_CHAR)) }),
+      svg("text", { x: x0 + 10, y: y0 + 41, class: "map-source-meta", text: meta }),
+    );
+    if (loaded) {
+      // A thin bar: the share of this rulebook that was read.
+      const barWidth = columnWidth - 20;
+      group.append(svg("rect", { x: x0 + 10, y: y0 + 46, width: barWidth, height: 3, rx: 1.5, class: "map-read-track" }),
+        svg("rect", { x: x0 + 10, y: y0 + 46, width: all.length ? Math.max(read ? 3 : 0, barWidth * read / all.length) : 0, height: 3, rx: 1.5, class: "map-read-bar" }));
+    }
+    if (!loaded) {
       const note = info.failed ? `Index failed: ${truncate(info.failed, 60)}` : info.consent === "denied" ? "Denied, never contacted"
         : info.consent === "approved" ? "Allowed; index not loaded yet" : "Not contacted. RuleTrail asks first.";
-      group.append(svg("text", { x: x0 + 10, y: HEADER + 16, class: "map-note", text: note }));
+      group.append(svg("text", { x: x0 + 10, y: y0 + HEADER + 16, class: "map-note", text: note }));
     } else {
-      const rows = flatten(index.tree.nodes);
+      if (!rows.length) group.append(svg("text", { x: x0 + 10, y: y0 + HEADER + 16, class: "map-note", text: "No section read yet" }));
       rows.forEach(({ node, depth, parent }, i) => {
         const x = x0 + 12 + depth * INDENT;
-        const y = HEADER + 12 + i * ROW;
+        const y = y0 + HEADER + 12 + i * ROW;
         const key = `${source.id}:${node.id}`;
         positions.set(key, { x, y });
         const status = nodeStatus(state.nodes[key]);
@@ -164,21 +201,27 @@ export function renderTreeMap(container, { sources, indexes, events, textContain
         group.append(svg("g", { class: `map-node status-${status}`, "data-node": key },
           svg("title", { text: `${label}\n${STATUS_LABELS[status]}${node.pages ? `\npages ${node.pages.join("–")}` : ""}` }),
           nodeGlyph(status, x, y),
-          svg("text", { x: x + 11, y: y + 4, text: truncate(shown, Math.floor((columnWidth - (x - x0) - 19) / LABEL_CHAR)) })));
+          svg("text", { x: x + 11, y: y + 4.5, text: truncate(shown, Math.floor((columnWidth - (x - x0) - 19) / LABEL_CHAR)) })));
       });
-      height = Math.max(height, HEADER + 12 + rows.length * ROW);
+      if (hidden && compact) {
+        group.append(svg("text", { x: x0 + 10, y: y0 + HEADER + 16 + Math.max(rows.length, 1) * ROW, class: "map-note",
+          text: `+${plural(hidden, "section", "sections")} not read` }));
+      }
     }
     layers.columns.append(group);
+    height = Math.max(height, y0 + blockHeight);
+    if (stacked) top += blockHeight + STACK_GAP;
   });
 
   for (const edge of state.edges) {
     const a = positions.get(edge.from), b = positions.get(edge.to);
     if (!a || !b) continue;
-    const mid = (a.x + b.x) / 2;
-    layers.edges.append(svg("path", { d: `M${a.x},${a.y} C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`, class: "map-ref-edge" },
-      svg("title", { text: `Cross-reference ${edge.ref} followed` })));
+    // Side by side: an S-curve between columns. Stacked: a bow through the left gutter.
+    const d = stacked
+      ? `M${a.x},${a.y} C${GUTTER / 4},${a.y} ${GUTTER / 4},${b.y} ${b.x},${b.y}`
+      : `M${a.x},${a.y} C${(a.x + b.x) / 2},${a.y} ${(a.x + b.x) / 2},${b.y} ${b.x},${b.y}`;
+    layers.edges.append(svg("path", { d, class: "map-ref-edge" }, svg("title", { text: `Cross-reference ${edge.ref} followed` })));
   }
-
   const counts = state.counts;
   const summary = `${plural(counts.read, "section", "sections")} read and verified, ${counts.failed} failed, ${plural(counts.inspected, "branch", "branches")} opened, ${counts.cited} cited, ${plural(state.edges.length, "cross-reference", "cross-references")} followed.`;
   const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, width, height, "aria-hidden": "true", focusable: "false", class: "tree-map" },
