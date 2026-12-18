@@ -8,6 +8,7 @@ import { MAX_SECTIONS_PER_CALL } from "../retrieval/session.js";
 import { ANSWER_SCHEMA } from "../actions/answerSchema.js";
 import { buildVerifiedAnswer } from "../actions/ruletrailActions.js";
 import { pickMessages, repairMessages, writeMessages } from "./prompts.js";
+import { conflictCandidates } from "./conflictCandidates.js";
 
 export const FAST_BUDGET = 16; // up to 12 picked sections, the rest for references
 export const MAX_PICKS = 12;
@@ -193,6 +194,10 @@ export async function runFast({ question, sources, session, events, answers, cli
   }
   if (!read.size) return noAnswer("None of the chosen sections could be read and verified, so there is nothing to answer from.");
 
+  // Pairs the publishers' own declarations name together, for the model to check.
+  const pairs = conflictCandidates([...read.values()], session);
+  events.add("conflict_candidates", { count: pairs.length, pairs: pairs.map((p) => [`${p.a.source}:${p.a.section_id}`, `${p.b.source}:${p.b.section_id}`]) });
+
   // 5. Write the answer (model call 2), then verify it in code.
   onStage("Writing the answer (model call 2 of 2).");
   const sections = [...read.values()];
@@ -212,7 +217,7 @@ export async function runFast({ question, sources, session, events, answers, cli
 
   let raw = null, problem = "";
   try {
-    raw = await call("write", writeMessages(asked, sections), "Writing the answer");
+    raw = await call("write", writeMessages(asked, sections, pairs), "Writing the answer");
   } catch (error) {
     // A timeout or refusal would very likely repeat, so no repair call for it.
     if (error.kind !== "parse") return evidenceOnly(error.message);
