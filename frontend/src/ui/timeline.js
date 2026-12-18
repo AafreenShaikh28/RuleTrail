@@ -37,6 +37,9 @@ export function describeEvent(e, names = RAW_NAMES) {
       if (e.status === "retry") return `Model provider busy (HTTP ${e.http}); retrying: ${step}`;
       return e.status === "ok" ? `Model call: ${step}` : `Model call failed (${step}): ${e.reason}`;
     }
+    case "conflict_candidates": return e.count
+      ? `${e.count} ${e.count === 1 ? "pair" : "pairs"} named together in publishers' authority declarations, sent to the model to check for disagreement`
+      : "No pair of the sections read is named in a publisher's authority declaration";
     case "quote_checked": return `Quote check${where}: ${e.status}`;
     case "authority_applied": return `Authority${where} vs ${names.node(e.other_source, e.other_node)}: ${e.outcome.replace(/_/g, " ")}`;
     case "answer_submitted": return `Answer shown: ${e.verified} verified, ${e.unverified} unverified claims, ${e.conflicts} conflicts`;

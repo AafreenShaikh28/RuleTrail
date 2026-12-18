@@ -54,3 +54,7 @@ export function resolveAuthority(a, b, authorities, asOf = new Date().toISOStrin
   }
   return result("no_declaration", false, null, "Neither publisher declares which provision governs. The conflict is unresolved.");
 }
+
+// The same test resolveAuthority uses, for code that looks for declared pairs before any
+// conflict is reported (Fast mode's conflict candidates).
+export { applies as relationApplies };
