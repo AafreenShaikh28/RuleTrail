@@ -89,8 +89,17 @@ test("the replay button shows only when the index lists a recording", () => {
   assert.deepEqual([one.show, one.single.file], [true, "bread.json"]);
   const two = replayChoices({ format: "ruletrail-recordings/1", recordings: [{ file: "a.json" }, { file: "b.json" }] });
   assert.deepEqual([two.show, two.single, two.list.length], [true, null, 2]);
-  const shipped = JSON.parse(fs.readFileSync(new URL("../web/recordings/index.json", import.meta.url), "utf8"));
-  assert.equal(replayChoices(shipped).show, false, "the repo ships no recordings");
+});
+
+test("every shipped recording is listed correctly, loads, and comes from a real model", () => {
+  const dir = new URL("../web/recordings/", import.meta.url);
+  const { list } = replayChoices(JSON.parse(fs.readFileSync(new URL("index.json", dir), "utf8")));
+  for (const entry of list) {
+    const { answer, recording } = parseRecording(fs.readFileSync(new URL(entry.file, dir), "utf8"));
+    assert.ok(recording, `${entry.file} has a recording block`);
+    assert.ok(canSaveAsRecording(answer, recording), `${entry.file} is not from the scripted test router`);
+    assert.equal(entry.model, recording.model, `${entry.file}: index model matches the file`);
+  }
 });
 
 test("answers from the scripted test router can never be saved as recordings", () => {

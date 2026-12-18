@@ -211,9 +211,25 @@ async function scenarioEscape(browser) {
   check("C: no rulebook data fetched from any publisher", PUBLISHERS.every((p) => dataRequests(p.name, before[p.name]).length === 0));
 }
 
+// Serve this page its own recordings/index.json and files, whatever frontend/dist ships.
+async function serveRecordings(browser, page, files) {
+  await page.send("Fetch.enable", { patterns: [{ urlPattern: "*/recordings/*" }] });
+  browser.listeners.add((message) => {
+    if (message.sessionId !== page.sessionId || message.method !== "Fetch.requestPaused") return;
+    const { requestId, request } = message.params;
+    const name = new URL(request.url).pathname.split("/recordings/")[1];
+    if (!(name in files)) { page.send("Fetch.fulfillRequest", { requestId, responseCode: 404, body: "" }); return; }
+    page.send("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "application/json" }],
+      body: Buffer.from(files[name]).toString("base64") });
+  });
+}
+
 async function scenarioFast(browser) {
   console.log("\nScenario D: Fast mode, allow all listed sources");
-  const page = await openApp(browser, FAST_SETUP);
+  const page = await browser.newPage();
+  await serveRecordings(browser, page, { "index.json": JSON.stringify({ format: "ruletrail-recordings/1", recordings: [] }) });
+  await page.goto(APP, { beforeLoad: FAST_SETUP });
+  await page.waitFor(`document.querySelector("#ns-input") && !document.querySelector("#ns-send").disabled && window.__nsweb`, { what: "the assistant to load" });
   const before = readLog("router").length;
   await page.evaluate(`(() => { document.querySelector("#fast-question").value = ${JSON.stringify(QUESTION)}; document.querySelector("#fast-ask").click(); })()`);
   await page.waitFor(`document.querySelector("dialog.consent-dialog[open]")`, { what: "the consent dialog" });
@@ -239,16 +255,8 @@ async function scenarioReplay(browser) {
   const fixture = fs.readFileSync(path.join(ROOT, "scripts/e2e/fixtures", FIXTURE_FILE), "utf8");
   const index = JSON.stringify({ format: "ruletrail-recordings/1", recordings: [{ file: FIXTURE_FILE, title: "Test fixture", model: "test fixture", date: "2026-01-01" }] });
   const page = await browser.newPage();
-  // Serve the fixture to this page only; frontend/dist keeps its empty index.
-  await page.send("Fetch.enable", { patterns: [{ urlPattern: "*/recordings/*" }] });
-  browser.listeners.add((message) => {
-    if (message.sessionId !== page.sessionId || message.method !== "Fetch.requestPaused") return;
-    const { requestId, request } = message.params;
-    const body = request.url.endsWith("/recordings/index.json") ? index : request.url.endsWith(`/recordings/${FIXTURE_FILE}`) ? fixture : null;
-    if (body === null) { page.send("Fetch.continueRequest", { requestId }); return; }
-    page.send("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "application/json" }],
-      body: Buffer.from(body).toString("base64") });
-  });
+  // Serve the fixture to this page only; it is never copied into frontend/dist.
+  await serveRecordings(browser, page, { "index.json": index, [FIXTURE_FILE]: fixture });
   // No key in this tab: a judge without a model key.
   await page.goto(APP, { beforeLoad: `localStorage.setItem("ruletrail-mode", "fast");` });
   await page.waitFor(`document.querySelectorAll("#fast-examples button").length > 0 && !document.querySelector("#replay").hidden`, { what: "the replay button" });

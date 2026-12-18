@@ -275,6 +275,10 @@ async function loadRecording(file) {
   setBusy(true);
   try {
     document.body.dataset.state = "active";
+    // A replay needs no key: close the settings panel the runtime opens for a missing key,
+    // so the recorded answer is in view.
+    const settingsPanel = document.querySelector(".model-settings");
+    if (settingsPanel) settingsPanel.open = false;
     const { answer, events: recorded, recording } = parseRecording(await sameOriginJson(`./recordings/${file}`));
     ui.replayPosition = null;
     document.querySelector("#fast-question").value = answer.question || "";
