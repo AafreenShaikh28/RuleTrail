@@ -1,7 +1,7 @@
 # RuleTrail architecture
 
-Status: **proposed (Phase 0)**, validated so far by experiment E1. Sections marked
-*(planned)* are not built yet. This document is updated as each phase lands.
+Status: describes the code on `main`. Everything below is built and covered by the tests
+named in [IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
 
 ## 1. The pieces
 
@@ -17,7 +17,7 @@ Status: **proposed (Phase 0)**, validated so far by experiment E1. Sections mark
  │   │                └─ partner tools: https://<publisher>/<network>  (§3.2)    │
  │   ├─ RuleTrail site actions (src/actions)  → guarded fetch (src/networking)   │
  │   ├─ consent store (src/consent)  · event log (src/events)                    │
- │   └─ UI: tree map, answer card, conflict radar, replay, battle, PDF viewer   │
+ │   └─ UI: answer card, conflict callout, retrieval map, trail, recordings     │
  └───────────────┬────────────────────────────────┬─────────────────────────────┘
                  │ model calls (visitor key)      │ public GETs, no credentials,
                  ▼                                ▼ only to approved origins
@@ -41,6 +41,10 @@ notice and exports); then "How we got this" (`src/ui/howStrip.js`, five steps de
 from the event log) and a compact retrieval map, which sit in a sticky right column from
 1200px. The full trail and the runtime's own header, agent list and chat are in collapsed
 drawers. Before the first question only the question bar and three publisher cards show.
+
+"Open source" on a citation opens the publisher's own file in a new tab: a PDF at the
+cited page (`source.pdf#page=N`, shown by the browser's own PDF viewer), or a Markdown
+rulebook's rendered page at the section's anchor. RuleTrail has no viewer of its own.
 
 Every colour is a custom property at the top of `frontend/web/app.css`. Grape is the one
 accent; status colours appear only on status elements, each with an icon and a word;
@@ -68,8 +72,10 @@ Path A cannot carry these because a peer answer comes back as text.
 2. RuleTrail source access — path B. The navigator calls `website_request_source_access`
    with origins and a reason. It is the one action marked `effect: "irreversible"`
    (contacting an outside origin discloses the visitor's IP and interest and cannot be
-   undone), so the **runtime** opens the confirmation dialog and the model cannot skip
-   it; dialog time pauses the 90 s budget. The decision is stored per origin for the tab
+   undone), so the runtime must ask the visitor before it runs and the model cannot skip
+   it; dialog time pauses the 90 s budget. `site.js` answers the runtime's confirmation
+   hook with RuleTrail's own per-origin dialog (`src/ui/consentDialog.js`). Fast mode and
+   replay open the same dialog directly. The decision is stored per origin for the tab
    session. `src/networking/guardedFetch.js` refuses any URL whose origin is not approved,
    uses `redirect: "error"` so a redirect cannot silently reach a new origin, and
    validates content type and size. Denied origins are never contacted.
@@ -126,13 +132,35 @@ runtime:
 
 Why Fast mode exists: the vendored runtime gives each message 90 seconds, and Agent mode
 needs about 12 sequential model calls, which free and rate-limited models often cannot
-finish. Fast mode makes 2 calls (3 with a repair), has its own 60-second timeout per call,
-and waits out HTTP 429/503 (honouring `Retry-After`, up to 4 attempts). The partner
-librarians (path A) are only available in Agent mode.
+finish. Fast mode makes 2 calls (3 with a repair). It streams each reply, with its own
+limits per call (90 s to the first piece, 30 s between pieces, 180 s in all), asks for
+`reasoning_effort: "low"` and a JSON reply (dropping either field if a router refuses
+it), and waits out HTTP 429/503 (honouring `Retry-After`, up to 4 attempts). If the
+model cannot write the answer, the card shows the verified sections it read instead,
+labelled as written by RuleTrail, not a model. The partner librarians (path A) are only
+available in Agent mode.
 
 Fast mode reads the key, router and model with the runtime's own `byok.js`, so there is one
 settings panel. The key is sent only to the router, never to a publisher, and is removed
 from error messages. Publisher text goes into prompts as a delimited JSON data block.
+
+## 4b. Replay and re-verify
+
+Visitors without a model key can replay a recorded run (`src/replay/`). A recording is the
+answer's JSON export (`ruletrail-answer/1`: answer and events) plus a `recording` block
+(`model`, `router_host`, `recorded_at`, `mode`), saved with "Save as recording". That
+button appears only for answers from a real model, never the scripted test router.
+Recordings live in `frontend/web/recordings/`, listed in `index.json`; the repository
+ships none.
+
+Replay starts a question, sends the recorded events through the event log (so the trail,
+map and "How we got this" draw them as usual), and shows the recorded answer under a fixed
+label: "Recorded run · model · date · not generated now". Then it re-verifies: the
+consent dialog asks for the cited publishers, the retrieval session reads each cited
+section again (hash-checked), and `buildVerifiedAnswer` (the live checker) re-checks
+every quote and the declared authority. Each citation is marked "re-verified now",
+"changed since recording", "re-checked now: still not found" or, when its publisher
+was not allowed, "not re-verified". No model is called.
 
 ## 5. Publisher bundle (generated by the CLI)
 
@@ -162,13 +190,14 @@ reads shared via the bridge with `callerOrigins: ["*"]` (the rulebook is public)
   leading/trailing blank lines → UTF-8 bytes. `hash = sha256(canonical).hex`. The hash
   covers the text only, never JSON serialization.
 - **Section integrity:** expected hash comes from `tree.json`; the reader hashes the
-  fetched text; a mismatch marks the section `integrity_failed` and its text is not given
-  to any agent. This shows consistency with what the publisher published, not that the
+  fetched text; a mismatch records a `hash_failed` event and the text is withheld from
+  every agent and from the answer. This shows consistency with what the publisher published, not that the
   publisher is authentic.
 - **Quote verification:** deterministic; normalizes whitespace runs and quote-mark
   variants (“ ” ‘ ’ « » → " ') on both sides, exact substring match, maps offsets back to
   the original text. Results: `exact`, `normalized` (only whitespace/quote marks differ),
-  `not_found`. No fuzzy matching.
+  `not_found`, `invalid` (empty or under 12 characters), and `section_not_read` for a
+  section not read in this session. No fuzzy matching.
 - **Authority:** only explicit `authority.json` relations (`overrides`, `defers_to`,
   with scope and effective dates). No implicit "state beats city". Otherwise `unresolved`.
 

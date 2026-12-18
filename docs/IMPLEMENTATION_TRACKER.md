@@ -1,59 +1,74 @@
-# Implementation tracker
+# Implementation status
 
-Statuses: NOT STARTED · IN PROGRESS · BLOCKED · TESTING · COMPLETE.
-"COMPLETE" means its tests ran and passed on the date given; results are quoted, not summarized from memory.
+What exists, checked against the code and tests on branch `submission-prep`.
 
-Priority order if time runs short (from the brief): CLI → spec compliance → federated retrieval → deterministic verification → UI features.
+- **Done:** built, with the test that proves it.
+- **Needs real-model run:** built, but only a run with a real model can show it works or produce its numbers.
+- **Not built** and **Dropped** mean what they say.
 
-## Phase 0 — Inspection and research
+How to run the suites:
 
-| # | Task | Files | Status | Tests / evidence |
-| --- | --- | --- | --- | --- |
-| 0.1 | Inspect workspace and environment | — | COMPLETE | Folder was empty (only `.agents/` skill files). Python 3.13.1, Node 22.19.0, npm 11.16, uv, Chrome present. No `gh`. The enclosing git repo is the home directory, so RuleTrail has its own repo. |
-| 0.2 | Read spec 0.3, conformance check, agentify skill, runtime | `docs/RESEARCH.md` | COMPLETE | Findings in RESEARCH §1. |
-| 0.3 | PageIndex review (license, deps, model needs) | `docs/RESEARCH.md` | COMPLETE | MIT; MD tree needs no model; PDF path needs an LLM. |
-| 0.4 | Papers (17 verified on arXiv) | `docs/RESEARCH.md` | COMPLETE | Titles and first authors checked on arxiv.org abstract pages, 2026-12-17. |
-| 0.5 | Architecture | `docs/ARCHITECTURE.md` | COMPLETE (proposed) | Validated by E1 so far. |
-| 0.6 | Vendor runtime unchanged with provenance | `vendor/agentify-website/` | COMPLETE | Commit `295c757`, Apache-2.0. |
+```bash
+node --test frontend/tests/*.test.mjs
+(cd publisher && .venv/bin/python -m pytest -q)   # also runs publisher/tests/js/ against a built bundle
+node scripts/e2e/run_e2e.mjs                      # browser test, scripted test router (not a model)
+```
 
-## Phase 1 — De-risking experiments
+## Publisher CLI (`publisher/`)
 
-| # | Experiment | Status | Result |
-| --- | --- | --- | --- |
-| E1 | Smallest conforming publisher: 2 agents, 2 site actions over `tree.json`, bridge shares reads with `*` | COMPLETE | `build_network.mjs`: OK (1 expected WARNING: no CRUSE). `check_site.mjs http://127.0.0.1:8090/ --local-site --scripted-only` → **Result: PASS** (M1–M5, L1, N1–N12, F1, R1, P1, P3, P5, P6 PASS; P2 INFO skipped; P4 INFO no irreversible action). 2026-12-17. |
-| E2 | Consent scope: do fetches inside a site action trigger runtime consent? Does an `irreversible` action pause the 90 s clock and show our dialog? | NOT STARTED | Code reading says: no runtime consent for action fetches; `askVisitor` pauses the clock. Needs a browser run. |
-| E3 | Hash parity: Python canonicalization vs browser Web Crypto on shared vectors (NFC, CRLF, trailing spaces, emoji, curly quotes) | NOT STARTED | — |
-| E4 | Peer loading across two local origins: frontend network calls E1's network; bridge reads run on E1's origin; decline path | NOT STARTED | — |
-| E5 | Real-model tool-calling reliability for 4-agent run within 24 calls / 90 s | BLOCKED | Needs a model key from the user (Otari recommended). |
-| E6 | PageIndex adapter on a Markdown file | NOT STARTED | Optional; PageIndex not installed. |
-
-## Phase 2 — Publisher CLI (`publisher/`)
-
-| # | Task | Status |
+| Feature | Status | Proof |
 | --- | --- | --- |
-| 2.1 | Package skeleton, `ruletrail build/validate` commands, config schema (YAML) | NOT STARTED |
-| 2.2 | Markdown parser → sections with heading paths | NOT STARTED |
-| 2.3 | PDF parser (pypdf) → pages → numbered-heading detection → sections with page ranges | NOT STARTED |
-| 2.4 | Tree builder + stable section ids | NOT STARTED |
-| 2.5 | Canonical text + SHA-256 (shared vectors) | NOT STARTED |
-| 2.6 | Reference extractor (internal, external, unresolved, confidence) | NOT STARTED |
-| 2.7 | Authority + publisher metadata | NOT STARTED |
-| 2.8 | Bundle writer: agent files, bridge, runtime copy, index.html, `_headers` | NOT STARTED |
-| 2.9 | `ruletrail validate` (files, schemas, hashes, ids, pages, refs, network build check) | NOT STARTED |
-| 2.10 | Optional PageIndex adapter | NOT STARTED |
+| Config (`publisher.yaml`) loading and checks | Done | `publisher/tests/test_config.py` |
+| Markdown parser: sections with heading paths | Done | `test_markdown_parser.py` |
+| PDF parser: pages, numbered headings, page ranges | Done | `test_pdf_parser.py` |
+| Tree builder with stable section ids | Done | `test_tree_builder.py` |
+| Canonical text and SHA-256, identical in Python and the browser | Done | `test_hashing.py` and `frontend/tests/canonical.test.mjs`, both on `shared/fixtures/hash_vectors.json` |
+| Cross-reference extraction (internal, external, unresolved) | Done | `test_reference_extractor.py` |
+| Bundle writer (agent files, bridge, runtime copy, page, `_headers`) and `ruletrail validate` | Done | `test_bundle.py` (incl. tampering detection) |
+| Publisher site actions in the browser bundle | Done | `publisher/tests/js/rulebook_actions.test.mjs` (run by `test_bundle.py`) |
+| Three synthetic demo publishers | Done | `test_demo_corpus.py`; `scripts/build_demo.sh` validates all three |
+| PageIndex adapter | Not built | Optional; Markdown and PDF parsers cover the demo |
 
-## Phase 3–8
+## RuleTrail frontend (`frontend/`)
 
-| Phase | Deliverable | Status |
+| Feature | Status | Proof |
 | --- | --- | --- |
-| 3 | Single publisher end-to-end (frontend answers from one publisher, verified quotes, PDF page nav) | NOT STARTED |
-| 4 | Four-agent network, budgets, event log, structured evidence | NOT STARTED |
-| 5 | Three origins, consent, cross-rulebook refs, authority | NOT STARTED |
-| 6 | Tree map, citation→PDF, conflict radar, replay, battle mode | NOT STARTED |
-| 7 | Test suites, malicious sources, evaluation (20+ questions) | NOT STARTED |
-| 8 | Deployment (needs hosting account), submission package | BLOCKED (hosting choice) |
+| Guarded fetch: approved origins only, no credentials, no redirects, size and type checks | Done | `guardedFetch.test.mjs` |
+| Per-origin consent, fail closed | Done | `actions.test.mjs`, `session.test.mjs`; browser test scenarios B (allow none) and C (Escape) |
+| Retrieval session: index, sections, hash checks, budget, references | Done | `session.test.mjs` |
+| Quote verification | Done | `quoteVerifier.test.mjs` |
+| Declared authority for conflicts | Done | `authority.test.mjs` |
+| Agent tools and in-code re-verification of submitted answers | Done | `actions.test.mjs` |
+| Agent mode: four agents in the reference runtime | Done (scripted) | Browser test scenario A, with the scripted test router |
+| Fast mode pipeline (pick, read, write, one repair, BM25 fallback, evidence-only) | Done (scripted) | `fast.test.mjs`; browser test scenario D |
+| Model key goes only to the router, never to publishers, logs or exports | Done | `fast.test.mjs`; browser test key and credential checks |
+| Answer card, retrieval map, "How we got this", trail | Done | `mapState.test.mjs`, `howStrip.test.mjs`; browser test scenarios A and D |
+| JSON and Markdown export | Done | Browser test scenario A |
+| Replay a recorded run, re-verified live | Done (test fixture) | `replay.test.mjs`; browser test scenario E |
+| Shipped recordings from a real model | Needs real-model run | `frontend/web/recordings/README.md` says how to make one |
+| Agent mode and Fast mode with a real model within the time limits | Needs real-model run | — |
+| Partner librarians (spec peer loading, path A) called by the navigator | Needs real-model run | Publisher bridges pass the conformance check; only a model decides to call them |
 
-## Open questions for the user
+## Evaluation (`eval/`)
 
-1. A model key for live tests and for the conformance check's P2 real request (`CONFORMANCE_OTARI_API_KEY`). Never paste it in chat; set it as an environment variable.
-2. Hosting for four origins (Netlify, Cloudflare Pages or GitHub Pages; GitHub Pages sends `Access-Control-Allow-Origin: *` by default).
+| Feature | Status | Proof |
+| --- | --- | --- |
+| 24-question set and scorer | Done | `eval/questions.json`, `eval/evaluate.mjs` |
+| BM25 baseline results | Done | `eval/results/baseline_bm25_k5.json` |
+| Fast mode runner | Done | `frontend/tests/runFast.eval.test.mjs` (fake router, scored end to end) |
+| RuleTrail results with a real model | Needs real-model run | `node eval/run_fast.mjs`, then `eval/evaluate.mjs --run` |
+
+## Conformance and delivery
+
+| Feature | Status | Proof |
+| --- | --- | --- |
+| Official conformance check on all four local sites | Done | `conformance/check_site.mjs … --local-site --scripted-only` (see the latest run in the commit history) |
+| Saved conformance reports in `docs/conformance/` | Not built | README has a TODO |
+| Public hosting of the four sites | Not built | Needs a hosting account |
+
+## Dropped
+
+| Idea | Why |
+| --- | --- |
+| "Battle mode" page (keyword baseline vs RuleTrail side by side) | The comparison is in the evaluation instead |
+| PDF.js citation viewer | "Open source" opens the publisher's PDF at the cited page in the browser's own viewer |

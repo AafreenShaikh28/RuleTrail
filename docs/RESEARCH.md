@@ -63,6 +63,8 @@ nodes) and its node fields (title, page range, summary).
   page to canvas plus a text layer; the text layer's spans can be searched to highlight a
   quote. Page navigation is reliable; highlight depends on the PDF's text extraction
   order, so RuleTrail falls back to page-only navigation and says so.
+  (Later dropped: RuleTrail does not ship PDF.js. "Open source" opens the publisher's PDF
+  at the cited page in the browser's own viewer.)
 - Visualization: plain SVG with a tidy-tree layout written in a few dozen lines (no D3
   dependency unless needed). Decision deferred to Phase 6.
 - Web Crypto `crypto.subtle.digest("SHA-256", bytes)` is available in browsers and in
@@ -92,8 +94,9 @@ nodes) and its node fields (title, page range, summary).
 | Wu et al., **AutoGen**, arXiv:2308.08155 | Multi-agent conversation framework. | — (RuleTrail uses the Neuro SAN data model required by the spec instead.) | A conversation framework; the spec mandates the network format. |
 
 Classic baseline: Robertson & Zaragoza, *The Probabilistic Relevance Framework: BM25 and
-Beyond*, Foundations and Trends in IR 3(4), 2009. RuleTrail's battle-mode baseline is
-BM25 over all sections of all approved sources, implemented in ~60 lines and documented.
+Beyond*, Foundations and Trends in IR 3(4), 2009. RuleTrail's evaluation baseline is
+BM25 over all sections of all sources (`eval/evaluate.mjs --baseline`), and Fast mode
+falls back to BM25 over section titles and summaries when the model's picks are unusable.
 
 ## 3. Gaps RuleTrail addresses
 
@@ -116,6 +119,6 @@ BM25 over all sections of all approved sources, implemented in ~60 lines and doc
 | --- | --- | --- |
 | agentify-website runtime, scripts, templates | Apache-2.0 | Vendored unchanged; copied into bundles. NOTICE/LICENSE kept. |
 | PageIndex | MIT | Optional adapter only; not vendored. |
-| PDF.js (`pdfjs-dist`) | Apache-2.0 | Frontend PDF viewer (Phase 3). |
+| PDF.js (`pdfjs-dist`) | Apache-2.0 | Considered for a PDF viewer; dropped, not used. |
 | pypdf | BSD-3-Clause | PDF text extraction in the CLI. |
 | Demo rulebooks | Original synthetic text, CC0 | Fictional jurisdictions, labeled as not real law. |
