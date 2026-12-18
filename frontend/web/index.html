@@ -33,6 +33,18 @@
     <h2 id="ask-heading">Ask</h2>
     <p class="assistant-note">Your question and the sections RuleTrail reads go to the AI provider you choose in AI model settings. Publisher sites are contacted only after you allow them, and never receive your key.</p>
     <p id="assistant-status" role="status">Connecting… If this stays, the assistant could not load.</p>
+    <fieldset id="mode-switch" class="mode-switch">
+      <legend class="visually-hidden">How to answer</legend>
+      <label><input type="radio" name="mode" value="fast" checked> Fast mode</label>
+      <label><input type="radio" name="mode" value="agent"> Agent mode</label>
+    </fieldset>
+    <form id="fast-form" class="fast-form">
+      <p class="fast-note">Two model calls, for free and rate-limited models. Set your provider and key in AI model settings below.</p>
+      <label for="fast-question">Your question</label>
+      <textarea id="fast-question" rows="3" maxlength="2000" required minlength="3"></textarea>
+      <button id="fast-ask" type="submit" class="primary">Ask</button>
+      <ul id="fast-examples" class="examples" aria-label="Example questions"></ul>
+    </form>
     <div id="agent-app">
       <div data-ns-slot="header"></div>
       <div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>

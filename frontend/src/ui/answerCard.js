@@ -76,12 +76,12 @@ function conflictView(conflict, sources, onOpenSource) {
 // While the agents work on a question that has no answer yet. Replaces any earlier
 // answer, so a previous question's answer is never shown as if it were this one's.
 // (Its header is not .answer-head: that class marks a real answer.)
-export function renderWorking(container, { question, read, checked }) {
+export function renderWorking(container, { question, read, checked, stage }) {
   container.replaceChildren(
     el("header", { class: "working-head" },
       el("span", { class: "badge working", text: "Working" }),
       question ? el("p", { class: "answer-question", text: question }) : null),
-    el("p", { class: "empty", text: `${plural(read, "section", "sections")} read and hash verified, ${plural(checked, "quote", "quotes")} checked so far. The answer appears here when the agents finish; the map shows each step.` }));
+    el("p", { class: "empty", text: `${plural(read, "section", "sections")} read and hash verified, ${plural(checked, "quote", "quotes")} checked so far. ${stage || "The answer appears here when the agents finish; the map shows each step."}` }));
 }
 
 // The turn ended without an answer (consent denied or postponed, or the agents stopped).
@@ -97,7 +97,7 @@ export function renderNoAnswer(container, { question, reason, onRetry }) {
       el("button", { type: "button", class: "primary", onclick: () => onRetry(question), text: "Ask again" })) : null);
 }
 
-export function renderAnswerCard(container, answer, { sources, onOpenSource, onExport }) {
+export function renderAnswerCard(container, answer, { sources, onOpenSource, onExport, note }) {
   if (!answer) {
     container.replaceChildren(el("p", { class: "empty", text: "Ask a question. The answer appears here, with every quote checked against the publisher's text." }));
     return;
@@ -134,6 +134,7 @@ export function renderAnswerCard(container, answer, { sources, onOpenSource, onE
     answer.gaps.length ? el("section", { class: "gaps", "aria-labelledby": "gaps" }, el("h3", { id: "gaps", text: "Not answered by these sources" }),
       el("ul", {}, answer.gaps.map((g) => el("li", { text: g })))) : null,
     el("footer", { class: "answer-foot" },
+      note ? el("p", { class: "mode-note", text: note }) : null,
       el("p", { class: "foot-meta", text: `${plural(answer.sections_read.length, "section", "sections")} read (budget ${answer.budget.limit}). Synthetic demo rulebooks for a fictional jurisdiction; not legal advice.` }),
       onExport ? el("div", { class: "foot-actions" },
         el("button", { type: "button", onclick: () => onExport("json"), text: "Export JSON" }),

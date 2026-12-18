@@ -61,6 +61,18 @@ button.quiet, .link-button { background: none; border: none; color: var(--accent
 .map-summary { margin: 0; color: var(--muted); font-size: .85rem; }
 .assistant-note { color: var(--muted); font-size: .85rem; }
 
+/* Fast mode has its own question form; the runtime's chat stays for Agent mode, and its
+   settings panel serves both. */
+.mode-switch { display: flex; gap: 1rem; border: 1px solid var(--line); border-radius: 8px; margin: 0 0 .75rem; padding: .4rem .7rem; }
+.fast-form { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .75rem; }
+.fast-form textarea { font: inherit; padding: .5rem; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.fast-note { margin: 0; color: var(--muted); font-size: .85rem; }
+.examples { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.examples button { width: 100%; text-align: left; font-size: .85rem; }
+.mode-note { margin: .5rem 0 0; color: var(--muted); font-size: .8rem; }
+.panel.ask:not(.mode-fast) .fast-form { display: none; }
+.panel.ask.mode-fast #agent-app :is([data-ns-slot="header"], [data-ns-slot="chat"], [data-ns-slot="agents"]) { display: none; }
+
 /* retrieval map */
 .legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; list-style: none; padding: 0; margin: .3rem 0 .6rem; font-size: .78rem; color: var(--muted); }
 .legend li { display: inline-flex; align-items: center; gap: .3rem; }

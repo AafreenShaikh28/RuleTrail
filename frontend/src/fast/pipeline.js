@@ -65,9 +65,9 @@ function validPicks(reply, session, allowed) {
 }
 
 // askConsent(args) -> {approved, denied} or null. validate(schema, value) throws if invalid.
-// onStage(message) reports progress; onStats(stats) precedes each shown answer.
+// onStage(message) reports progress.
 export async function runFast({ question, sources, session, events, answers, client, askConsent, validate,
-  budget = FAST_BUDGET, onStage = () => {}, onStats = () => {} }) {
+  budget = FAST_BUDGET, onStage = () => {} }) {
   const stats = { calls: 0, fallback: false, repaired: false };
   const noAnswer = (reason) => ({ answered: false, reason, stats });
   const label = (id) => sources.find((s) => s.id === id)?.label || id;
@@ -164,7 +164,6 @@ export async function runFast({ question, sources, session, events, answers, cli
   const withGaps = (draft) => ({ ...draft, gaps: [...new Set([...codeGaps.map((g) => g.slice(0, 300)), ...draft.gaps])].slice(0, 6) });
   const show = (draft) => {
     const answer = buildVerifiedAnswer(withGaps(draft), session, events);
-    onStats({ ...stats });
     answers.add(answer);
     return answer;
   };

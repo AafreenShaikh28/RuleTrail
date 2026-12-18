@@ -25,6 +25,14 @@ export function describeEvent(e) {
     case "ref_followed": return `Followed ${e.ref}${where} → ${e.target_source}:${e.target_node}`;
     case "ref_needs_consent": return `Reference ${e.ref}${where} needs consent for ${e.target_source}`;
     case "ref_unresolved": return `Reference ${e.ref}${where} is unresolved`;
+    case "sections_picked": return e.method === "model"
+      ? `The model picked ${e.count} sections`
+      : `Keyword ranking (BM25) picked ${e.count} sections${e.reason ? `, because ${e.reason}` : ""}`;
+    case "model_call": {
+      const step = { pick: "choose sections", write: "write the answer", repair: "repair the answer" }[e.step] || e.step;
+      if (e.status === "retry") return `Model provider busy (HTTP ${e.http}); retrying: ${step}`;
+      return e.status === "ok" ? `Model call: ${step}` : `Model call failed (${step}): ${e.reason}`;
+    }
     case "quote_checked": return `Quote check${where}: ${e.status}`;
     case "authority_applied": return `Authority${where} vs ${e.other_source}:${e.other_node}: ${e.outcome}`;
     case "answer_submitted": return `Answer shown: ${e.verified} verified, ${e.unverified} unverified claims, ${e.conflicts} conflicts`;
