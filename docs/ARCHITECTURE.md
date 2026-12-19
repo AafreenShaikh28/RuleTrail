@@ -1,7 +1,7 @@
 # RuleTrail architecture
 
-Status: describes the code on `main`. Everything below is built and covered by the tests
-named in [IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md).
+Status: describes the code on `main`. Everything below is built and covered by the tests in
+`frontend/tests` and `publisher/tests`.
 
 ## 1. The pieces
 
