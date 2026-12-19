@@ -1,0 +1,391 @@
+{
+  "system": "RuleTrail (openai/gpt-oss-120b)",
+  "k": 5,
+  "when": "2026-12-19T05:26:16.989Z",
+  "summary": {
+    "questions": 24,
+    "recall": 0.9523809523809523,
+    "all_gold": 0.9047619047619048,
+    "precision": 0.8095238095238095,
+    "conflict_found": 0.6666666666666666,
+    "abstained_when_unanswerable": 1,
+    "mean_sections_fetched": 4.75,
+    "by_type": {
+      "single": {
+        "recall": 0.9615384615384616,
+        "n": 13
+      },
+      "multi": {
+        "recall": 0.875,
+        "n": 4
+      },
+      "conflict": {
+        "recall": 1,
+        "n": 2
+      },
+      "cross_ref": {
+        "recall": 1,
+        "n": 2
+      },
+      "no_answer": {
+        "recall": null,
+        "n": 3
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "q01",
+      "type": "single",
+      "retrieved": [
+        "state:s2.3"
+      ],
+      "gold": [
+        "state:s2.3"
+      ],
+      "fetched": 2,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1
+    },
+    {
+      "id": "q02",
+      "type": "single",
+      "retrieved": [
+        "state:s3.2"
+      ],
+      "gold": [
+        "state:s3.2"
+      ],
+      "fetched": 5,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1
+    },
+    {
+      "id": "q03",
+      "type": "single",
+      "retrieved": [
+        "state:s4.4",
+        "state:s4.1"
+      ],
+      "gold": [
+        "state:s4.4"
+      ],
+      "fetched": 2,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 0.5
+    },
+    {
+      "id": "q04",
+      "type": "single",
+      "retrieved": [
+        "state:s4.2"
+      ],
+      "gold": [
+        "state:s4.2"
+      ],
+      "fetched": 1,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1
+    },
+    {
+      "id": "q05",
+      "type": "single",
+      "retrieved": [
+        "state:s5.1"
+      ],
+      "gold": [
+        "state:s5.1"
+      ],
+      "fetched": 1,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1
+    },
+    {
+      "id": "q06",
+      "type": "single",
+      "retrieved": [
+        "state:s5.3"
+      ],
+      "gold": [
+        "state:s5.3"
+      ],
+      "fetched": 2,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1
+    },
+    {
+      "id": "q07",
+      "type": "single",
+      "retrieved": [
+        "county:s3.1"
+      ],
+      "gold": [
+        "county:s3.1"
+      ],
+      "fetched": 2,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1
+    },
+    {
+      "id": "q08",
+      "type": "single",
+      "retrieved": [
+        "county:s5.4",
+        "county:s5.2",
+        "state:s1.3"
+      ],
+      "gold": [
+        "county:s5.4"
+      ],
+      "fetched": 7,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 0.3333333333333333
+    },
+    {
+      "id": "q09",
+      "type": "single",
+      "retrieved": [
+        "county:s5.3",
+        "state:s1.3",
+        "county:s5.2"
+      ],
+      "gold": [
+        "county:s5.3"
+      ],
+      "fetched": 7,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 0.3333333333333333
+    },
+    {
+      "id": "q10",
+      "type": "single",
+      "retrieved": [
+        "city:s2.1"
+      ],
+      "gold": [
+        "city:s2.1"
+      ],
+      "fetched": 1,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1
+    },
+    {
+      "id": "q11",
+      "type": "single",
+      "retrieved": [
+        "city:s4.2"
+      ],
+      "gold": [
+        "city:s4.2"
+      ],
+      "fetched": 1,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1
+    },
+    {
+      "id": "q12",
+      "type": "single",
+      "retrieved": [
+        "city:s3.3"
+      ],
+      "gold": [
+        "city:s3.3",
+        "city:s3.1"
+      ],
+      "fetched": 5,
+      "recall": 0.5,
+      "all_gold": 0,
+      "precision": 1
+    },
+    {
+      "id": "q13",
+      "type": "multi",
+      "retrieved": [
+        "city:s3.1",
+        "city:s3.2",
+        "county:s5.2"
+      ],
+      "gold": [
+        "city:s3.1",
+        "city:s3.2",
+        "county:s5.2"
+      ],
+      "fetched": 10,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1,
+      "conflict": 0
+    },
+    {
+      "id": "q14",
+      "type": "conflict",
+      "retrieved": [
+        "state:s1.3",
+        "county:s5.2"
+      ],
+      "gold": [
+        "state:s1.3",
+        "county:s5.2"
+      ],
+      "fetched": 8,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1,
+      "conflict": 1
+    },
+    {
+      "id": "q15",
+      "type": "conflict",
+      "retrieved": [
+        "city:s4.1",
+        "county:s4.3"
+      ],
+      "gold": [
+        "city:s4.1",
+        "county:s4.3"
+      ],
+      "fetched": 2,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1,
+      "conflict": 1
+    },
+    {
+      "id": "q16",
+      "type": "cross_ref",
+      "retrieved": [
+        "city:s3.2",
+        "county:s5.2",
+        "state:s1.3"
+      ],
+      "gold": [
+        "city:s3.2",
+        "county:s5.2"
+      ],
+      "fetched": 7,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 0.6666666666666666
+    },
+    {
+      "id": "q17",
+      "type": "cross_ref",
+      "retrieved": [
+        "city:s5.2",
+        "county:s3.2",
+        "county:s5.2",
+        "city:s3.2"
+      ],
+      "gold": [
+        "city:s5.2",
+        "county:s3.2"
+      ],
+      "fetched": 6,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 0.5
+    },
+    {
+      "id": "q18",
+      "type": "multi",
+      "retrieved": [
+        "state:s3.1",
+        "state:s4.3",
+        "state:s5.4",
+        "state:s5.1",
+        "state:s1.3",
+        "county:s5.2"
+      ],
+      "gold": [
+        "state:s3.1",
+        "state:s4.3",
+        "state:s5.4",
+        "state:s5.1"
+      ],
+      "fetched": 10,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 0.6666666666666666
+    },
+    {
+      "id": "q19",
+      "type": "multi",
+      "retrieved": [
+        "county:s2.1",
+        "city:s5.1"
+      ],
+      "gold": [
+        "county:s2.1",
+        "county:s1.1"
+      ],
+      "fetched": 6,
+      "recall": 0.5,
+      "all_gold": 0,
+      "precision": 0.5
+    },
+    {
+      "id": "q20",
+      "type": "multi",
+      "retrieved": [
+        "city:s3.1",
+        "city:s6.1"
+      ],
+      "gold": [
+        "city:s6.1"
+      ],
+      "fetched": 3,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 0.5
+    },
+    {
+      "id": "q21",
+      "type": "no_answer",
+      "retrieved": [],
+      "gold": [],
+      "fetched": 6,
+      "abstained": 1
+    },
+    {
+      "id": "q22",
+      "type": "no_answer",
+      "retrieved": [],
+      "gold": [],
+      "fetched": 8,
+      "abstained": 1
+    },
+    {
+      "id": "q23",
+      "type": "no_answer",
+      "retrieved": [],
+      "gold": [],
+      "fetched": 11,
+      "abstained": 1
+    },
+    {
+      "id": "q24",
+      "type": "single",
+      "retrieved": [
+        "state:s6.3"
+      ],
+      "gold": [
+        "state:s6.3"
+      ],
+      "fetched": 1,
+      "recall": 1,
+      "all_gold": 1,
+      "precision": 1
+    }
+  ]
+}
