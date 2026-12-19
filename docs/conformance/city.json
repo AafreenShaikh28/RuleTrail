@@ -1,0 +1,499 @@
+{
+  "url": "https://ruletrail-city.pages.dev/",
+  "check_version": "1.0.0",
+  "checked_at": "2026-12-19T05:08:59.960Z",
+  "result": "PASS",
+  "retry": false,
+  "summary": "Result: PASS. The files and the page meet the Stage 1 criteria. The check skipped the real model request (no key was set), so it didn't confirm that a real model accepts the page's requests.",
+  "checks": [
+    {
+      "id": "site.url",
+      "code": "S1",
+      "title": "The URL leads to a published agent-manifest.json",
+      "spec": "§3.2, §3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-s1",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "Found https://ruletrail-city.pages.dev/agent-manifest.json."
+        }
+      ]
+    },
+    {
+      "id": "site.https",
+      "code": "S2",
+      "title": "The site uses HTTPS",
+      "spec": "§3.2, §3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-s2",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "Uses https."
+        }
+      ]
+    },
+    {
+      "id": "manifest.read",
+      "code": "M1",
+      "title": "agent-manifest.json is a public JSON object",
+      "spec": "§3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-m1",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "https://ruletrail-city.pages.dev/agent-manifest.json is a JSON object."
+        }
+      ]
+    },
+    {
+      "id": "manifest.cors",
+      "code": "M2",
+      "title": "Other sites can read agent-manifest.json (CORS)",
+      "spec": "§3.2, §3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-m2",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "agent-manifest.json sends Access-Control-Allow-Origin \"*\"."
+        }
+      ]
+    },
+    {
+      "id": "manifest.networks",
+      "code": "M3",
+      "title": "The manifest lists each network's name, front_man and hocon",
+      "spec": "§3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-m3",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "Lists fernhill_weekend_markets (front_man rulebook_librarian, hocon ./fernhill_weekend_markets.network.json)."
+        }
+      ]
+    },
+    {
+      "id": "manifest.router",
+      "code": "M4",
+      "title": "The manifest names a default or BYOK LLM router",
+      "spec": "§3.3, §4",
+      "basis": "relaxed",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-m4",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "Default router: https://api.otari.ai/api/v1."
+        },
+        {
+          "status": "info",
+          "message": "Neither publisher_funded nor mock is set, so the reference runtime asks the visitor for their own key before it calls the default router."
+        }
+      ]
+    },
+    {
+      "id": "manifest.peer_policy",
+      "code": "M5",
+      "title": "The manifest states a peer policy",
+      "spec": "§3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-m5",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "The manifest lists no partner origin, so the reference runtime calls a partner only through a named link: at the address bound to it, or one the visitor enters."
+        }
+      ]
+    },
+    {
+      "id": "links.read",
+      "code": "L1",
+      "title": "links.json, when published, is public JSON",
+      "spec": "§3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-l1",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "https://ruletrail-city.pages.dev/links.json is public JSON."
+        }
+      ]
+    },
+    {
+      "id": "network.read",
+      "code": "N1",
+      "title": "The network file is public",
+      "spec": "§3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n1",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "https://ruletrail-city.pages.dev/fernhill_weekend_markets.network.json (200)."
+        }
+      ]
+    },
+    {
+      "id": "network.cors",
+      "code": "N2",
+      "title": "Other sites can read the network file (CORS)",
+      "spec": "§3.2, §3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n2",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "The network file sends Access-Control-Allow-Origin \"*\"."
+        }
+      ]
+    },
+    {
+      "id": "network.parse",
+      "code": "N3",
+      "title": "The network file is a JSON or HOCON object",
+      "spec": "§2, §3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n3",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "Parses as an object."
+        }
+      ]
+    },
+    {
+      "id": "network.data_only",
+      "code": "N4",
+      "title": "The network is resolved data",
+      "spec": "§2, §2.2",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n4",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "No unresolved substitution or local file path."
+        }
+      ]
+    },
+    {
+      "id": "network.agents",
+      "code": "N5",
+      "title": "The network has one or more agents with unique names",
+      "spec": "§2.1, §6",
+      "basis": "relaxed",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n5",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "2 agents: rulebook_librarian, section_reader. 3 tools: website_get_rulebook_info, website_list_children, website_read_sections."
+        }
+      ]
+    },
+    {
+      "id": "network.front_agent",
+      "code": "N6",
+      "title": "The manifest's front_man is an agent in the network",
+      "spec": "§1.2, §3.1, §3.3",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n6",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "front_man \"rulebook_librarian\" is an agent in the network."
+        }
+      ]
+    },
+    {
+      "id": "network.model",
+      "code": "N7",
+      "title": "At least one agent has instructions",
+      "spec": "§2.1, §6",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n7",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "Agents with instructions: rulebook_librarian, section_reader."
+        }
+      ]
+    },
+    {
+      "id": "network.references",
+      "code": "N8",
+      "title": "Every tool an agent lists can be found",
+      "spec": "§2.1, §3.1",
+      "basis": "relaxed",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n8",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "Every tool is found: 1 agent call, 0 coded tools, 0 toolbox tools, 0 partner networks, 0 named links, 0 MCP servers, 4 site actions by name."
+        },
+        {
+          "status": "info",
+          "message": "Lists site actions by name: website_get_rulebook_info, website_list_children, website_read_sections, website_list_children. The spec does not say how a network names a site action, so Stage 1 accepts these names."
+        }
+      ]
+    },
+    {
+      "id": "network.peers",
+      "code": "N9",
+      "title": "Partner network URLs use HTTPS and end in a network name",
+      "spec": "§3.2",
+      "basis": "relaxed",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n9",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "No partner networks."
+        }
+      ]
+    },
+    {
+      "id": "network.grounded",
+      "code": "N10",
+      "title": "The site offers a grounded capability: MCP, a site action, or a coded or toolbox tool",
+      "spec": "§6",
+      "basis": "relaxed",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n10",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "site actions named by agents: website_get_rulebook_info, website_list_children, website_read_sections, website_list_children; site actions in the manifest's actions.agentTools: get_rulebook_info, list_children, read_sections."
+        }
+      ]
+    },
+    {
+      "id": "network.private_context",
+      "code": "N11",
+      "title": "Private-context allow rules name their fields",
+      "spec": "§2.1, §3.2, §5",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n11",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "No agent passes private context to another (deny by default)."
+        }
+      ]
+    },
+    {
+      "id": "network.coded_tools",
+      "code": "N12",
+      "title": "Coded tools come with a declared bundle",
+      "spec": "§2.2, §5",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-n12",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "No coded tools."
+        }
+      ]
+    },
+    {
+      "id": "files.secrets",
+      "code": "F1",
+      "title": "No API key in the public files",
+      "spec": "§4",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-f1",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "No API key found in the 3 files read."
+        }
+      ]
+    },
+    {
+      "id": "runtime.reference",
+      "code": "R1",
+      "title": "How the reference runtime would run the network",
+      "spec": "not a spec rule",
+      "basis": "reference",
+      "rule_url": null,
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "The reference runtime loads it and starts at the front agent."
+        }
+      ]
+    },
+    {
+      "id": "page.runs",
+      "code": "P1",
+      "title": "The page runs its published network on a model",
+      "spec": "§3, §6",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-p1",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "The page made 5 model requests for api.otari.ai with the instructions of rulebook_librarian, and it ran the tool the check asked for. The check's script stood in for the model."
+        },
+        {
+          "status": "info",
+          "message": "The check drove the page with the reference runtime's layout."
+        },
+        {
+          "status": "info",
+          "message": "The check typed its key in the AI model settings, as a visitor would."
+        }
+      ]
+    },
+    {
+      "id": "page.model",
+      "code": "P2",
+      "title": "A real model accepts the page's request",
+      "spec": "§3, §6",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-p2",
+      "status": "info",
+      "findings": [
+        {
+          "status": "info",
+          "message": "The check skipped the real model request, since CONFORMANCE_OTARI_API_KEY is not set, so it didn't confirm that Otari accepts the page's requests."
+        }
+      ]
+    },
+    {
+      "id": "page.grounded",
+      "code": "P3",
+      "title": "The agents call a grounded capability",
+      "spec": "§6",
+      "basis": "relaxed",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-p3",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "website_get_rulebook_info was offered to rulebook_librarian, called, and its result came back."
+        },
+        {
+          "status": "info",
+          "message": "The check's turns never reached section_reader, so it can't say whether the page offers its tools: website_read_sections. This doesn't change the result."
+        }
+      ]
+    },
+    {
+      "id": "page.asks",
+      "code": "P4",
+      "title": "The page asks before an action marked irreversible",
+      "spec": "§3.1",
+      "basis": "relaxed",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-p4",
+      "status": "info",
+      "findings": [
+        {
+          "status": "info",
+          "message": "No action an agent can call is marked irreversible, so none needed a question."
+        }
+      ]
+    },
+    {
+      "id": "page.partner",
+      "code": "P5",
+      "title": "The page asks before it contacts a partner",
+      "spec": "§3.2, §4",
+      "basis": "relaxed",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-p5",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "No partner."
+        }
+      ]
+    },
+    {
+      "id": "page.key",
+      "code": "P6",
+      "title": "The visitor's key goes only to the model router",
+      "spec": "§4",
+      "basis": "spec",
+      "rule_url": "https://github.com/cognizant-ai-labs/agentic-web/blob/main/conformance/README.md#spec-p6",
+      "status": "pass",
+      "findings": [
+        {
+          "status": "pass",
+          "message": "The check's key went only to the model router (api.otari.ai), and the page sent no provider a key of its own."
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "url": "https://ruletrail-city.pages.dev/agent-manifest.json",
+      "requested": "https://ruletrail-city.pages.dev/agent-manifest.json",
+      "redirects": [],
+      "status": 200,
+      "error": null,
+      "second_client": false
+    },
+    {
+      "url": "https://ruletrail-city.pages.dev/links.json",
+      "requested": "https://ruletrail-city.pages.dev/links.json",
+      "redirects": [],
+      "status": 200,
+      "error": null,
+      "second_client": false
+    },
+    {
+      "url": "https://ruletrail-city.pages.dev/fernhill_weekend_markets.network.json",
+      "requested": "https://ruletrail-city.pages.dev/fernhill_weekend_markets.network.json",
+      "redirects": [],
+      "status": 200,
+      "error": null,
+      "second_client": false
+    }
+  ],
+  "page": {
+    "ran": true,
+    "url": "https://ruletrail-city.pages.dev/",
+    "chrome": "Chrome/159.0.8154.113",
+    "driver": "reference",
+    "path": "key",
+    "provider": "otari",
+    "model": "alibaba/qwen3.8-flash",
+    "format": "openai-chat",
+    "tries": [
+      {
+        "try": 1,
+        "outcome": "finished",
+        "ms": 10528
+      }
+    ],
+    "real_request": {
+      "made": false,
+      "status": null,
+      "fault": "no-key-set"
+    },
+    "error": null
+  }
+}

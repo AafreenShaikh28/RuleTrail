@@ -6,6 +6,7 @@
 
 [![Live demo](https://img.shields.io/badge/live%20demo-ruletrail--d7s.pages.dev-62466B?style=for-the-badge)](https://ruletrail-d7s.pages.dev/)
 [![Open Agentic Web Challenge](https://img.shields.io/badge/Open%20Agentic%20Web-Challenge%20entry-45364B?style=for-the-badge)](https://cognizant-agenticweb.devpost.com/)
+[![Conformance](https://img.shields.io/badge/conformance-Stage%201%20PASS-2F6B45?style=for-the-badge)](docs/conformance/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-8C93A8?style=for-the-badge)](LICENSE)
 
 [Try it](#try-it-in-30-seconds) · [Example](#what-it-does) · [How it works](#how-it-works) · [What's verified](#what-is-verified-and-what-is-model-written) · [Run locally](#run-it-locally) · [Publish your own rulebook](#publisher-cli-make-your-own-rulebook-site)
@@ -106,6 +107,10 @@ Both use the same retrieval, hash checks, quote checks and authority rules. Deta
 | Summary, claim wording, sections picked | Model | Nothing on its own; read the quote |
 | Whether two declared provisions disagree | Model | Nothing on its own; both quotes are shown |
 | Which rule takes priority | Publishers' own declarations | What each publisher claims, not a legal finding |
+
+## Conformance
+
+All four live sites pass the challenge's official checker ([cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web), `conformance/check_site.mjs`): published files, HTTPS and CORS, and the page check. The page runs its agent network, asks before the irreversible source-access action and before contacting a partner, and sends the visitor's key only to the model router. Reports: [docs/conformance/](docs/conformance/).
 
 ## Run it locally
 
