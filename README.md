@@ -1,78 +1,116 @@
+<div align="center">
+
 # RuleTrail
 
-**Ask one question across rulebooks that independent sites publish, and get an answer where every quote is checked against the publisher's own text.**
+**Ask one question across rulebooks that independent sites publish.<br>Get an answer where every quote is checked against the publisher's own text.**
 
-RuleTrail reads a state, a county and a city rulebook, each hosted by its own publisher as an Open Agentic Web site. It asks before contacting each publisher and reads only the sections it needs. It checks each section's SHA-256 hash and every quote, and it shows where the rulebooks disagree and what each publisher declares about which rule takes priority.
+[![Live demo](https://img.shields.io/badge/live%20demo-ruletrail--d7s.pages.dev-62466B?style=for-the-badge)](https://ruletrail-d7s.pages.dev/)
+[![Open Agentic Web Challenge](https://img.shields.io/badge/Open%20Agentic%20Web-Challenge%20entry-45364B?style=for-the-badge)](https://cognizant-agenticweb.devpost.com/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-8C93A8?style=for-the-badge)](LICENSE)
 
-<!-- TODO: add a screenshot of the answer page at docs/images/hero.png -->
+[Try it](#try-it-in-30-seconds) · [Example](#what-it-does) · [How it works](#how-it-works) · [What's verified](#what-is-verified-and-what-is-model-written) · [Run locally](#run-it-locally) · [Publish your own rulebook](#publisher-cli-make-your-own-rulebook-site)
+
 ![RuleTrail answer page](docs/images/hero.png)
 
-**Live demo:** TODO: https://…pages.dev/
+</div>
 
-**Try it without a key:** click **Replay a recorded run** under the question box. The page replays a real run, then reads the cited sections again from the live publishers (after you allow them) and re-checks every quote. Each quote is marked "re-verified now ✓" or "changed since recording ✗".
+## Try it in 30 seconds
+
+| | No key needed | With your own key |
+| --- | --- | --- |
+| **1** | Open **[ruletrail-d7s.pages.dev](https://ruletrail-d7s.pages.dev/)** | Open **[ruletrail-d7s.pages.dev](https://ruletrail-d7s.pages.dev/)** |
+| **2** | Click **Replay a recorded run** | Add a key in **⚙ AI model settings** (free models work) |
+| **3** | Allow the three publishers when asked | Pick an example question, or type your own |
+| **4** | Watch every quote get **re-verified live** ✓ | Allow the publishers and watch it read, check and answer |
+
+> Fast mode was tested with `openai/gpt-oss-120b` on Groq's free tier. Your key stays in your browser and goes only to the provider you chose.
+
+## What it does
+
+> **"Can I sell home-baked bread at a weekend market in Fernhill?"**
+
+Three rulebooks, published by three different sites, each answer part of this:
+
+| Publisher | What its rulebook says | |
+| --- | --- | --- |
+| 🟦 **State** | A cottage food operation may sell bread at weekend markets (§3.1, §4.3). | ✓ quote verified |
+| 🟦 **State** | A county or city permit requirement for cottage food sales "does not apply to that operation" (§1.3). | ✓ quote verified |
+| 🟩 **County** | Every vendor, "including a cottage food operation", must hold a Temporary Event Food Permit (§5.2). | ✓ quote verified |
+
+**RuleTrail flags the state and county as being in conflict.** The state *declares* that it overrides the county, and the county never declares that it defers, so RuleTrail reports a one-sided claim it can't settle. A plain chatbot tends to give a confident "yes". RuleTrail shows you the disagreement, with both quotes, and links to the source documents.
+
+<details>
+<summary><b>What else is on the answer page?</b></summary>
+
+- A large verdict with counts of verified claims, unverified claims and conflicts
+- The conflicting provisions side by side, coloured by publisher
+- Key points with one-click quotes and an **Open source** link to the original document
+- Key points that rest on one side of an unresolved conflict, marked as **disputed**
+- A list of gaps the sources don't answer
+- A five-step **How we got this** strip, a retrieval map of every section read, and the full replayable trail
+- Export to JSON, Markdown or print/PDF
+
+</details>
 
 ## How it works
 
-```
-                         your browser
-  ┌──────────────────────────────────────────────────────────┐
-  │ RuleTrail page                                           │
-  │  1. asks you which publishers it may contact             │
-  │  2. reads each allowed publisher's outline (tree.json)   │
-  │  3. picks sections, downloads only those                 │
-  │  4. SHA-256 of each section must match the outline       │
-  │  5. the model writes an answer with quotes               │
-  │  6. every quote is searched for in the checked text      │
-  │  7. conflicts: what each publisher declares (authority)  │
-  │  8. gaps: what no source answers                         │
-  └──────┬───────────────────────┬───────────────────────────┘
-         │ your key, only here   │ public files, no key, no cookies,
-         ▼                       ▼ only to publishers you allowed
-   your AI provider     state site · county site · city site
-                        (static Open Agentic Web sites)
+```mermaid
+flowchart LR
+    U([You]) -->|question| R
+
+    subgraph B [Your browser]
+        R[RuleTrail page]
+        R --> C{Consent<br/>per publisher}
+        C --> P[Pick sections<br/>from outlines]
+        P --> F[Fetch only those<br/>+ follow references<br/>+ follow declarations]
+        F --> H[SHA-256 check<br/>each section]
+        H --> W[Model writes<br/>answer with quotes]
+        W --> V[Code checks<br/>every quote]
+        V --> A[Answer, conflicts,<br/>gaps, trail]
+    end
+
+    P -. your key only .-> M[(Your AI provider)]
+    W -. your key only .-> M
+    F -- public files,<br/>no key, no cookies --> S1[State site]
+    F --> S2[County site]
+    F --> S3[City site]
 ```
 
-- **Three publisher sites and RuleTrail.** Each publisher is a static site with an agent manifest, its own agent network, and a RuleTrail bundle (outline, sections, references, authority declarations). The publisher CLI below builds them.
+- **Independent publishers.** Each rulebook is its own static Open Agentic Web site with an agent manifest, an agent network and a RuleTrail bundle (outline, sections, references, authority declarations). Live: [state](https://ruletrail-state.pages.dev/) · [county](https://ruletrail-county.pages.dev/) · [city](https://ruletrail-city.pages.dev/).
 - **Consent.** Nothing is contacted until you allow it, per origin.
-- **Hash checks.** A section whose text does not match the hash in the publisher's outline is withheld.
-- **Quote checks.** Code, not the model, decides whether a quote is in the section text. Quotes it cannot find stay on the page, marked "not verified".
-- **Conflicts with declared authority.** When two publishers' provisions disagree, RuleTrail reports what each one declares (for example "overrides" or "defers to") and whether those declarations settle it. It never decides which rule legally governs.
-- **Gaps.** Questions the sources do not cover are listed as such.
+- **Hash checks.** A section whose text doesn't match the hash in the publisher's outline is withheld.
+- **Quote checks.** Code, not the model, decides whether a quote is in the section text. Quotes it can't find stay visible, marked "not verified".
+- **Declared authority.** Publishers declare relations such as "our §1.3 overrides the county's §5.2". RuleTrail reads both sides of each declaration, asks the model to compare them, and reports what each publisher declares. It never decides which rule legally governs.
+- **Gaps.** Questions the sources don't cover are listed as such.
 
-The page shows the work: a five-step "How we got this" strip, a retrieval map of every section read, and the full event trail.
+<details>
+<summary><b>Fast mode vs Agent mode</b></summary>
 
-## Fast mode and Agent mode
+| | Fast mode (default) | Agent mode |
+| --- | --- | --- |
+| Model calls per question | about 2–3 | about 12 |
+| How it works | The model picks sections, code reads, checks and follows references and declarations, the model writes one answer (at most one repair call) | Four agents (navigator, source scout, section reader, answer writer) in the Open Agentic Web reference runtime |
+| Best for | Free and rate-limited models | Stronger models, showing the full agent network |
+| If the model's picks are unusable | Keyword search takes over | The agent retries |
 
-- **Fast mode** (default): about 2–3 model calls per question. The model picks sections from the outlines, RuleTrail reads and checks them, and the model writes one answer, with at most one repair call. Made for free and rate-limited models.
-- **Agent mode**: four agents (navigator, source scout, section reader, answer writer) in the Open Agentic Web reference runtime, about 12 model calls.
+Both use the same retrieval, hash checks, quote checks and authority rules. Details in [ARCHITECTURE.md §4a](docs/ARCHITECTURE.md#4a-fast-mode-vs-agent-mode).
 
-Both use the same retrieval, hash checks, quote checks and authority rules. See [ARCHITECTURE.md §4a](docs/ARCHITECTURE.md#4a-fast-mode-vs-agent-mode).
+</details>
 
 ## What is verified and what is model-written
 
-- **Verified by code:** that each section's text matches the hash its publisher posted, and that each quote is in that text (exactly, or with only spacing and quote marks differing).
-- **Model-written:** the summary, the wording of each claim, and which sections were picked. A verified quote shows the publisher said those words. It does not prove the claim drawn from them is right, so read the quote.
-- **What a hash proves:** that the text is consistent with the outline that site posted. It does not prove who wrote it.
-- **Authority:** RuleTrail reports what publishers declare about themselves. That is not a legal finding.
-
-## Evaluation
-
-24 hand-written questions over the synthetic corpus ([eval/questions.json](eval/questions.json)), scored by [eval/evaluate.mjs](eval/evaluate.mjs).
-
-| System | Questions | Recall | All gold found | Precision | Conflict found | Abstained when unanswerable | Sections fetched |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| BM25 keyword baseline (top 5, every section downloaded) | 24 | 0.74 | 0.67 | 0.20 | 0.33 | 0.00 | 58 |
-| RuleTrail Fast mode | TODO: run eval/run_fast.mjs | | | | | | |
-
-The baseline row comes from [eval/results/baseline_bm25_k5.json](eval/results/baseline_bm25_k5.json). For RuleTrail, recall counts only sections cited with a verified quote.
-
-## Conformance
-
-TODO: link docs/conformance/ reports.
+| | Who decides | What it proves |
+| --- | --- | --- |
+| Section text matches the publisher's hash | **Code** | The text is consistent with the outline that site posted, not who wrote it |
+| Each quote is in the section text | **Code** | The publisher said those words, exactly or with only spacing and quote marks differing |
+| Summary, claim wording, sections picked | Model | Nothing on its own; read the quote |
+| Whether two declared provisions disagree | Model | Nothing on its own; both quotes are shown |
+| Which rule takes priority | Publishers' own declarations | What each publisher claims, not a legal finding |
 
 ## Run it locally
 
-Needs Node.js 22+, Python 3.10+ and Chrome (for the browser test).
+<details>
+<summary><b>Setup and start</b> (Node.js 22+, Python 3.10+)</summary>
 
 ```bash
 git clone https://github.com/AafreenShaikh28/RuleTrail.git && cd RuleTrail
@@ -83,34 +121,73 @@ node frontend/build.mjs --config frontend/config/local.json --out frontend/dist
 scripts/dev.sh                                           # serves the 4 sites
 ```
 
-Open http://app.localhost:8080/ and add your AI provider key in **⚙ AI model settings**. The key stays in your browser and goes only to that provider.
+Open http://app.localhost:8080/ and add your AI provider key in **⚙ AI model settings**. The county site is served on `[::1]` (IPv6 loopback) so the four sites get separate origins. After changing code, run the two build commands again: `dev.sh` serves what is already built.
 
-Tests:
+</details>
+
+<details>
+<summary><b>Tests</b></summary>
 
 ```bash
 node --test frontend/tests/*.test.mjs
 (cd publisher && .venv/bin/python -m pytest -q)
-node scripts/e2e/run_e2e.mjs        # browser test; stop dev.sh first (needs ports 8080-8083 and 8099)
+node scripts/e2e/run_e2e.mjs        # browser test; stop dev.sh first (needs ports 8080-8083 and 8099, and Chrome)
 ```
 
-The browser test uses a scripted test router, not a model. It needs no key.
+The browser test uses a scripted test router, not a model, so it needs no key.
+
+</details>
+
+<details>
+<summary><b>Evaluation harness</b></summary>
+
+24 hand-written questions over the synthetic corpus ([eval/questions.json](eval/questions.json)), covering single-section, multi-section, conflict, cross-reference and unanswerable questions, scored by [eval/evaluate.mjs](eval/evaluate.mjs). The keyword baseline ([results](eval/results/baseline_bm25_k5.json)) downloads all 58 sections, finds 74% of the right ones, catches 33% of conflicts and never says "not found".
+
+To score RuleTrail with your own model:
+
+```bash
+export RT_EVAL_BASE_URL=<router URL>  RT_EVAL_MODEL=<model id>  RT_EVAL_API_KEY=<your key>
+node eval/run_fast.mjs --name my-run
+node eval/evaluate.mjs --run eval/runs/my-run.json --out eval/results/my-run.json
+```
+
+</details>
+
+<details>
+<summary><b>Deploy</b></summary>
+
+Each site is a static folder. The live demo runs on Cloudflare Pages, one project per site; any static host that honours the generated `_headers` file works.
+
+```bash
+scripts/build_demo.sh
+node frontend/build.mjs --config frontend/config/production.json --out frontend/dist
+npx wrangler pages deploy publishers/state/dist  --project-name ruletrail-state
+npx wrangler pages deploy publishers/county/dist --project-name ruletrail-county
+npx wrangler pages deploy publishers/city/dist   --project-name ruletrail-city
+npx wrangler pages deploy frontend/dist          --project-name ruletrail
+```
+
+`frontend/config/production.json` lists the frontend origin and the three publisher URLs.
+
+</details>
 
 ## Publisher CLI: make your own rulebook site
 
-For anyone who publishes rules. One command turns a PDF or Markdown rulebook into a static Open Agentic Web site that RuleTrail and other agents can read:
+**For anyone who publishes rules.** One command turns a PDF or Markdown rulebook into a static Open Agentic Web site that RuleTrail and other agents can read and verify:
 
 ```bash
 publisher/.venv/bin/ruletrail build my-rules.pdf --config publisher.yaml --output site/
 publisher/.venv/bin/ruletrail validate site/
 ```
 
-`publisher.yaml` names the publisher, the document and its authority declarations. See [publishers/city/publisher.yaml](publishers/city/publisher.yaml) for an example. Host the output folder on any static host.
+`publisher.yaml` names the publisher, the document and its authority declarations ([example](publishers/city/publisher.yaml)). Host the output folder on any static host.
 
 ## Limits
 
 - The demo corpus is synthetic: three short rulebooks for a fictional jurisdiction, 77 sections in total.
-- The three publishers are fixed in RuleTrail's configuration. It does not discover new ones.
-- The answer is only as complete as the sections the model picks, within a read budget.
+- The three publishers are fixed in RuleTrail's configuration. It doesn't discover new ones.
+- Answers are only as complete as the sections read, within a read budget. Declared conflicts are found reliably; undeclared disagreements depend on the model noticing them.
+- Free models are rate-limited and vary from run to run.
 - **Not legal advice.** Nothing here is real law.
 
 ## License
