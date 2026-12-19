@@ -1,0 +1,15 @@
+{
+  "comment": "Production",
+  "frontend_origin": "https://ruletrail-d7s.pages.dev",
+  "sources": [
+    { "id": "brightwater-cottage-food", "label": "Brightwater Cottage Food Rules", "level": "state",
+      "description": "State rules on home-kitchen (cottage) food: registration, permitted foods, sales, labels. Synthetic.",
+      "base_url": "https://ruletrail-state.pages.dev/", "network": "brightwater_cottage_food", "color": "#556089" },
+    { "id": "alder-county-food-code", "label": "Alder County Food Code, Ch. 9", "level": "county",
+      "description": "County rules for food at temporary events and markets: handling, booths, permits, fees. Synthetic.",
+      "base_url": "https://ruletrail-county.pages.dev/", "network": "alder_county_food_code", "color": "#3F6E73" },
+    { "id": "fernhill-weekend-markets", "label": "Fernhill Weekend Markets", "level": "city",
+      "description": "City rules for weekend markets: zones, vendor permits, hours, booths. Synthetic.",
+      "base_url": "https://ruletrail-city.pages.dev/", "network": "fernhill_weekend_markets", "color": "#9A5A4A" }
+  ]
+}
