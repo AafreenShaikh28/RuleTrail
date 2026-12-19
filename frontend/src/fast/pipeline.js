@@ -9,6 +9,7 @@ import { ANSWER_SCHEMA } from "../actions/answerSchema.js";
 import { buildVerifiedAnswer } from "../actions/ruletrailActions.js";
 import { pickMessages, repairMessages, writeMessages } from "./prompts.js";
 import { conflictCandidates } from "./conflictCandidates.js";
+import { relationApplies } from "../verification/authority.js";
 
 export const FAST_BUDGET = 16; // up to 12 picked sections, the rest for references
 export const MAX_PICKS = 12;
@@ -65,8 +66,33 @@ function validPicks(reply, session, allowed) {
   }).slice(0, MAX_PICKS);
 }
 
-// askConsent(args) -> {approved, denied} or null. validate(schema, value) throws if invalid.
-// onStage(message, {quiet}) reports progress; quiet marks streaming counts.
+// Sections an authority declaration names across from a section already read, so that both
+// sides of a declared pair can be compared. Only relations in force that name sections on
+// both sides. "overrides" relations come first, in case the budget does not cover them all.
+export function declaredCounterparts(read, authorities, asOf = new Date().toISOString().slice(0, 10)) {
+  const have = new Set(read.map((s) => `${s.source}:${s.section_id}`));
+  const relations = Object.entries(authorities)
+    .flatMap(([declaredBy, authority]) => (authority.relations || []).map((relation) => ({ declaredBy, relation })))
+    .filter(({ relation: r }) => r.scope_sections?.length && r.target_sections?.length
+      && relationApplies(r, r.scope_sections[0], r.target_publisher, r.target_sections[0], asOf))
+    .sort((x, y) => (y.relation.type === "overrides") - (x.relation.type === "overrides"));
+  const missing = new Map();
+  for (const { declaredBy, relation } of relations) {
+    const own = { source: declaredBy, ids: relation.scope_sections };
+    const target = { source: relation.target_publisher, ids: relation.target_sections };
+    for (const [from, to] of [[own, target], [target, own]]) {
+      if (!from.ids.some((id) => have.has(`${from.source}:${id}`))) continue;
+      for (const id of to.ids) {
+        const key = `${to.source}:${id}`;
+        if (!have.has(key) && !missing.has(key)) {
+          missing.set(key, { source: to.source, section_id: id, declaredBy, other: relation.target_publisher, topic: relation.topic || "" });
+        }
+      }
+    }
+  }
+  return [...missing.values()];
+}
+
 // The opening of a section's text, as an exact quote (12 to 600 characters), or null.
 export function openingQuote(text) {
   const raw = String(text ?? "").trim();
@@ -94,6 +120,8 @@ export function evidenceDraft(sections, why, label) {
   };
 }
 
+// askConsent(args) -> {approved, denied} or null. validate(schema, value) throws if invalid.
+// onStage(message, {quiet}) reports progress; quiet marks streaming counts.
 export async function runFast({ question, sources, session, events, answers, client, askConsent, validate,
   budget = FAST_BUDGET, onStage = () => {} }) {
   const stats = { calls: 0, fallback: false, repaired: false, evidenceOnly: false };
@@ -171,7 +199,9 @@ export async function runFast({ question, sources, session, events, answers, cli
   // 4. Read, then follow references one level deep, all inside the budget.
   onStage("Reading and checking the chosen sections.");
   const read = new Map();
+  const tried = new Set();
   const keep = (section) => {
+    tried.add(`${section.source}:${section.section_id}`);
     if (section.ok) read.set(`${section.source}:${section.section_id}`, section);
     else if (section.integrity === "failed") codeGaps.push(`${label(section.source)} ${section.section_id} failed its integrity check and was withheld.`);
   };
@@ -191,6 +221,33 @@ export async function runFast({ question, sources, session, events, answers, cli
       if (result.needs_consent) codeGaps.push(`A rule refers to ${label(target)} ${full.target_section}, which you did not allow RuleTrail to read.`);
       for (const found of result.sections || []) keep(found);
     }
+  }
+  // Read the other side of declared relations, one level: what is read here is not followed.
+  const unreadable = new Map(); // one gap per declaring publisher, other publisher and cause
+  const skip = (item, cause) => {
+    const id = `${item.declaredBy}|${item.other}|${cause}`;
+    if (!unreadable.has(id)) unreadable.set(id, { ...item, cause, numbers: [] });
+    unreadable.get(id).numbers.push(`§${item.section_id.replace(/^s/, "")}`);
+  };
+  const authorities = Object.fromEntries(Object.entries(session.authorities()).filter(([id]) => allowed.includes(id)));
+  for (const item of declaredCounterparts([...read.values()], authorities)) {
+    const { source, section_id } = item;
+    if (!sources.some((s) => s.id === source)) continue;
+    if (!decision.approved.includes(source)) { skip(item, "which you did not allow RuleTrail to read"); continue; }
+    if (!session.indexes.get(source)?.nodes.has(section_id)) continue; // not loaded (already a gap), or no such section
+    if (!session.evidenceRecord(source, section_id)) {
+      if (session.budget.used >= session.budget.limit) { skip(item, "which was not read because the section budget was used up"); continue; }
+      if (tried.has(`${source}:${section_id}`)) continue; // it already failed once
+    }
+    events.add("authority_followed", { source, node: section_id, declared_by: item.declaredBy, topic: item.topic });
+    const result = await session.readSections([{ source, section_id }], { reason: "authority declaration" });
+    result.sections.forEach(keep);
+  }
+  for (const { declaredBy, other, cause, numbers, source } of unreadable.values()) {
+    // The unread sections can be on either side of the relation.
+    const unread = source === other ? `${label(declaredBy)} declares a relation with ${label(other)} ${numbers.join(", ")}`
+      : `${label(other)} has a declared relation with ${label(declaredBy)} ${numbers.join(", ")}`;
+    codeGaps.push(`${unread}, ${numbers.length > 1 ? cause.replace("which was", "which were") : cause}.`);
   }
   if (!read.size) return noAnswer("None of the chosen sections could be read and verified, so there is nothing to answer from.");
 
