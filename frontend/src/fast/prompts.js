@@ -19,7 +19,7 @@ Shape: {"sections":[{"source":"...","section_id":"...","reason":"..."}]}` },
 
 const ANSWER_RULES = `Shape: {"status":"answered|partial|not_found|needs_clarification","summary":"...","claims":[{"text":"...","citations":[{"source":"...","section_id":"...","quote":"..."}]}],"conflicts":[{"topic":"...","a":{"source":"...","section_id":"...","quote":"..."},"b":{"source":"...","section_id":"...","quote":"..."}}],"gaps":["..."]}
 - Use only the section texts given. Every claim needs a citation with a quote copied exactly from that section's text: 12 to 600 characters, no ellipses, no changed words.
-- summary: 10 to 800 characters. Say that the jurisdiction is fictional (synthetic rulebooks).
+- summary: at most 3 sentences and 450 characters. Give the direct answer first, mention any unresolved conflict in one clause, and say that the jurisdiction is fictional.
 - When two provisions disagree, add a conflict with a quote from each. Never decide which rule wins and give no legal advice.
 - gaps: parts of the question these sections do not answer.
 - At most 12 claims, 5 conflicts, 6 gaps.`;
