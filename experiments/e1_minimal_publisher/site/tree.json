@@ -1,4 +1,0 @@
-{"doc_id":"e1-demo","title":"E1 Demo Rulebook (SYNTHETIC)","nodes":[
- {"id":"s1","title":"1. Scope","summary":"Who the rulebook applies to.","children":[]},
- {"id":"s2","title":"2. Sales","summary":"Where goods may be sold.","children":[
-   {"id":"s2.1","title":"2.1 Markets","summary":"Sales at markets.","children":[]}]}]}
