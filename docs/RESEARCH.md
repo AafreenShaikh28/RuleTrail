@@ -25,9 +25,8 @@ What it requires that shapes RuleTrail:
 | Runtime consent (`engine.requestConsent`) covers partner networks and MCP only. A fetch made inside a site action is invisible to it. | **RuleTrail needs its own consent layer** for direct publisher-file retrieval (confirmed by reading `engine.js` §`requestConsent`/`runner.js`; browser confirmation is experiment E2). |
 | Time a visitor spends in a runtime dialog (`askVisitor`) pauses the 90 s clock. | The source-access request goes through the runtime's confirmation path so consent time is not charged to the agents. |
 
-E1 (`experiments/e1_minimal_publisher`) is the smallest site built this way; it **passes**
-the conformance check locally (`--local-site --scripted-only`). See
-`docs/IMPLEMENTATION_TRACKER.md`.
+An early minimal site built this way passed the conformance check locally; the deployed
+RuleTrail and publisher sites have since replaced it.
 
 ### 1.2 Reference runtime (agentify-website skill)
 

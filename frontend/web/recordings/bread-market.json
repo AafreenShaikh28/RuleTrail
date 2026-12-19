@@ -1,22 +1,22 @@
 {
   "format": "ruletrail-answer/1",
-  "exported_at": "2026-12-19T04:06:09.587Z",
+  "exported_at": "2026-12-19T05:02:02.652Z",
   "disclaimer": "Synthetic demo rulebooks for a fictional jurisdiction. Not real law, not legal advice.",
   "answer": {
     "question": "Can I sell home-baked bread at a weekend market in Fernhill?",
     "question_id": 1,
-    "created_at": "2026-12-19T04:05:34.694Z",
+    "created_at": "2026-12-19T05:01:54.908Z",
     "status": "answered",
-    "summary": "In the fictional Fernhill jurisdiction, home‑baked bread is a permitted cottage‑food item, and cottage‑food operators may sell it at weekend markets. Direct sales at such markets are allowed, but the Alder County Food Code requires a Temporary Event Food Permit for any vendor at a temporary food event, and the Brightwater rule that county permits do not apply conflicts with that requirement. Vendors must also provide a hand‑washing station as required by the county code and obey local market regulations.",
+    "summary": "Yes, you may sell home‑baked bread at a Fernhill weekend market if you comply with the Brightwater Cottage Food Rules and obtain the required Temporary Event Food Permit from Alder County, observing hand‑washing and other handling rules. The jurisdiction is fictional.",
     "claims": [
       {
-        "text": "Bread is among the foods a cottage‑food operation may sell.",
+        "text": "Bread is a permitted cottage food product.",
         "citations": [
           {
             "source": "brightwater-cottage-food",
             "section_id": "s3.1",
-            "quote": "A cottage food operation may sell breads, rolls and bagels without cream or meat fillings, cookies, cakes without cream or custard frosting, fruit pies, jams and jellies made from fruit, granola, dried herbs, and hard candy.",
-            "verification": "normalized",
+            "quote": "A cottage food operation may sell breads, rolls and bagels without cream or meat fillings, cookies,\ncakes without cream or custard frosting, fruit pies, jams and jellies made from fruit, granola, dried\nherbs, and hard candy.",
+            "verification": "exact",
             "verified": true,
             "start": 0,
             "end": 224,
@@ -33,16 +33,16 @@
         "verified": true
       },
       {
-        "text": "A cottage‑food operation may make direct sales at weekend markets.",
+        "text": "Cottage food operations may sell directly at weekend markets.",
         "citations": [
           {
             "source": "brightwater-cottage-food",
             "section_id": "s4.3",
-            "quote": "A cottage food operation may make direct sales at farmers markets, weekend markets, temporary events and roadside stands within the Commonwealth. Sales at a market or event remain subject to the local rules described in Section 1.3. For food handling at county events, see the Alder County Food Code, Section 3.1.",
-            "verification": "normalized",
+            "quote": "A cottage food operation may make direct sales at farmers markets, weekend markets, temporary\nevents and roadside stands within the Commonwealth. Sales at a market or event remain subject to the\nlocal rules described in Section 1.3.",
+            "verification": "exact",
             "verified": true,
             "start": 0,
-            "end": 313,
+            "end": 232,
             "pages": [
               2,
               2
@@ -56,36 +56,33 @@
         "verified": true
       },
       {
-        "text": "Vendors must provide a hand‑washing station at the market.",
+        "text": "Vendors must follow both the Brightwater rules and the Alder County Food Code.",
         "citations": [
           {
-            "source": "alder-county-food-code",
-            "section_id": "s3.1",
-            "quote": "A vendor shall provide a handwashing station with warm running water, soap, paper towels and a container to catch waste water. Hand sanitizer does not replace handwashing.",
-            "verification": "normalized",
+            "source": "fernhill-weekend-markets",
+            "section_id": "s5.1",
+            "quote": "Food vendors shall follow the Brightwater Cottage Food Rules and the Alder County Food Code. Nothing in this chapter allows a food that those rules prohibit.",
+            "verification": "exact",
             "verified": true,
             "start": 0,
-            "end": 171,
-            "pages": [
-              1,
-              1
-            ],
-            "title": "Handwashing",
-            "document": "Alder County Food Code, Chapter 9",
-            "source_file": "source.pdf",
-            "hash": "2e06c42819ba322a0cc426bfe362c0906c789be194a100c2011aa522b339454a"
+            "end": 157,
+            "pages": null,
+            "title": "Compliance With Other Rules",
+            "document": "Fernhill Municipal Code, Chapter 12.40",
+            "source_file": "source.md",
+            "hash": "1f146db117499ff749a738134942ff1efe17ebec9926811b231dcc1f0abbaf5a"
           }
         ],
         "verified": true
       },
       {
-        "text": "A Temporary Event Food Permit is required for any vendor, including cottage‑food operators, at a weekend market.",
+        "text": "A Temporary Event Food Permit is required for any food sales at a temporary event, including cottage foods.",
         "citations": [
           {
             "source": "alder-county-food-code",
             "section_id": "s5.2",
-            "quote": "Every vendor offering food for sale at a temporary food event, including a cottage food operation, shall hold a Temporary Event Food Permit issued by the Department before the event begins. Section 1.3 does not exempt a cottage food operation from this permit.",
-            "verification": "normalized",
+            "quote": "Every vendor offering food for sale at a temporary food event, including a cottage food operation, shall\nhold a Temporary Event Food Permit issued by the Department before the event begins. Section 1.3\ndoes not exempt a cottage food operation from this permit.",
+            "verification": "exact",
             "verified": true,
             "start": 0,
             "end": 260,
@@ -100,6 +97,29 @@
           }
         ],
         "verified": true
+      },
+      {
+        "text": "County or city permits do not apply to cottage food operations, according to the Commonwealth rule.",
+        "citations": [
+          {
+            "source": "brightwater-cottage-food",
+            "section_id": "s1.3",
+            "quote": "A county or city rule that requires a registered cottage food operation to hold a food service or food\nevent permit for direct sales of cottage food does not apply to that operation. Counties and cities may\nregulate the location, hours, booth layout and conduct of markets and events.",
+            "verification": "exact",
+            "verified": true,
+            "start": 0,
+            "end": 284,
+            "pages": [
+              1,
+              1
+            ],
+            "title": "Relationship to Local Rules",
+            "document": "Brightwater Cottage Food Rules",
+            "source_file": "source.pdf",
+            "hash": "fec0556365d2d0347ed741e1cc7bdc3823cb8f93edce0141940eb6091edb0c43"
+          }
+        ],
+        "verified": true
       }
     ],
     "conflicts": [
@@ -108,8 +128,8 @@
         "a": {
           "source": "brightwater-cottage-food",
           "section_id": "s1.3",
-          "quote": "A county or city rule that requires a registered cottage food operation to hold a food service or food event permit for direct sales of cottage food does not apply to that operation. Counties and cities may regulate the location, hours, booth layout and conduct of markets and events.",
-          "verification": "normalized",
+          "quote": "A county or city rule that requires a registered cottage food operation to hold a food service or food\nevent permit for direct sales of cottage food does not apply to that operation. Counties and cities may\nregulate the location, hours, booth layout and conduct of markets and events.",
+          "verification": "exact",
           "verified": true,
           "start": 0,
           "end": 284,
@@ -125,8 +145,8 @@
         "b": {
           "source": "alder-county-food-code",
           "section_id": "s5.2",
-          "quote": "Every vendor offering food for sale at a temporary food event, including a cottage food operation, shall hold a Temporary Event Food Permit issued by the Department before the event begins. Section 1.3 does not exempt a cottage food operation from this permit.",
-          "verification": "normalized",
+          "quote": "Every vendor offering food for sale at a temporary food event, including a cottage food operation, shall\nhold a Temporary Event Food Permit issued by the Department before the event begins. Section 1.3\ndoes not exempt a cottage food operation from this permit.",
+          "verification": "exact",
           "verified": true,
           "start": 0,
           "end": 260,
@@ -198,13 +218,13 @@
       },
       {
         "source": "alder-county-food-code",
-        "section_id": "s1.2",
-        "title": "Relationship to Commonwealth Rules"
+        "section_id": "s3.2",
+        "title": "Food Protection"
       },
       {
         "source": "alder-county-food-code",
-        "section_id": "s3.2",
-        "title": "Food Protection"
+        "section_id": "s1.2",
+        "title": "Relationship to Commonwealth Rules"
       }
     ],
     "budget": {
@@ -215,187 +235,131 @@
   "events": [
     {
       "seq": 1,
-      "t": 30440,
+      "t": 3490,
       "type": "question_started",
       "question": "Can I sell home-baked bread at a weekend market in Fernhill?",
       "question_id": 1
     },
     {
       "seq": 2,
-      "t": 32047,
+      "t": 5207,
       "type": "source_approved",
       "source": "brightwater-cottage-food",
-      "origin": "http://localhost:8081"
+      "origin": "https://ruletrail-state.pages.dev"
     },
     {
       "seq": 3,
-      "t": 32047,
+      "t": 5207,
       "type": "source_approved",
       "source": "alder-county-food-code",
-      "origin": "http://[::1]:8082"
+      "origin": "https://ruletrail-county.pages.dev"
     },
     {
       "seq": 4,
-      "t": 32047,
+      "t": 5207,
       "type": "source_approved",
       "source": "fernhill-weekend-markets",
-      "origin": "http://127.0.0.1:8083"
+      "origin": "https://ruletrail-city.pages.dev"
     },
     {
       "seq": 5,
-      "t": 32047,
+      "t": 5207,
       "type": "budget_set",
       "limit": 16
     },
     {
       "seq": 6,
-      "t": 32067,
+      "t": 5458,
       "type": "fetched",
-      "source": "alder-county-food-code",
-      "origin": "http://[::1]:8082",
-      "url": "http://[::1]:8082/agent-manifest.json",
-      "bytes": 2290,
-      "ms": 17
+      "source": "brightwater-cottage-food",
+      "origin": "https://ruletrail-state.pages.dev",
+      "url": "https://ruletrail-state.pages.dev/agent-manifest.json",
+      "bytes": 2293,
+      "ms": 250
     },
     {
       "seq": 7,
-      "t": 32068,
+      "t": 5486,
       "type": "fetched",
       "source": "fernhill-weekend-markets",
-      "origin": "http://127.0.0.1:8083",
-      "url": "http://127.0.0.1:8083/agent-manifest.json",
+      "origin": "https://ruletrail-city.pages.dev",
+      "url": "https://ruletrail-city.pages.dev/agent-manifest.json",
       "bytes": 2315,
-      "ms": 17
+      "ms": 275
     },
     {
       "seq": 8,
-      "t": 32069,
+      "t": 5488,
       "type": "fetched",
-      "source": "brightwater-cottage-food",
-      "origin": "http://localhost:8081",
-      "url": "http://localhost:8081/agent-manifest.json",
-      "bytes": 2293,
-      "ms": 21
+      "source": "alder-county-food-code",
+      "origin": "https://ruletrail-county.pages.dev",
+      "url": "https://ruletrail-county.pages.dev/agent-manifest.json",
+      "bytes": 2290,
+      "ms": 278
     },
     {
       "seq": 9,
-      "t": 32072,
+      "t": 5550,
       "type": "fetched",
-      "source": "alder-county-food-code",
-      "origin": "http://[::1]:8082",
-      "url": "http://[::1]:8082/ruletrail/publisher.json",
-      "bytes": 1101,
-      "ms": 5
+      "source": "fernhill-weekend-markets",
+      "origin": "https://ruletrail-city.pages.dev",
+      "url": "https://ruletrail-city.pages.dev/ruletrail/publisher.json",
+      "bytes": 1153,
+      "ms": 64
     },
     {
       "seq": 10,
-      "t": 32073,
+      "t": 5561,
       "type": "fetched",
-      "source": "fernhill-weekend-markets",
-      "origin": "http://127.0.0.1:8083",
-      "url": "http://127.0.0.1:8083/ruletrail/publisher.json",
-      "bytes": 1153,
-      "ms": 5
+      "source": "brightwater-cottage-food",
+      "origin": "https://ruletrail-state.pages.dev",
+      "url": "https://ruletrail-state.pages.dev/ruletrail/publisher.json",
+      "bytes": 1123,
+      "ms": 103
     },
     {
       "seq": 11,
-      "t": 32074,
+      "t": 5564,
       "type": "fetched",
-      "source": "brightwater-cottage-food",
-      "origin": "http://localhost:8081",
-      "url": "http://localhost:8081/ruletrail/publisher.json",
-      "bytes": 1123,
-      "ms": 5
+      "source": "alder-county-food-code",
+      "origin": "https://ruletrail-county.pages.dev",
+      "url": "https://ruletrail-county.pages.dev/ruletrail/publisher.json",
+      "bytes": 1101,
+      "ms": 75
     },
     {
       "seq": 12,
-      "t": 32081,
+      "t": 5598,
       "type": "fetched",
-      "source": "alder-county-food-code",
-      "origin": "http://[::1]:8082",
-      "url": "http://[::1]:8082/ruletrail/tree.json",
-      "bytes": 11216,
-      "ms": 9
+      "source": "fernhill-weekend-markets",
+      "origin": "https://ruletrail-city.pages.dev",
+      "url": "https://ruletrail-city.pages.dev/ruletrail/authority.json",
+      "bytes": 978,
+      "ms": 46
     },
     {
       "seq": 13,
-      "t": 32081,
+      "t": 5609,
       "type": "fetched",
       "source": "fernhill-weekend-markets",
-      "origin": "http://127.0.0.1:8083",
-      "url": "http://127.0.0.1:8083/ruletrail/tree.json",
+      "origin": "https://ruletrail-city.pages.dev",
+      "url": "https://ruletrail-city.pages.dev/ruletrail/tree.json",
       "bytes": 8155,
-      "ms": 8
+      "ms": 58
     },
     {
       "seq": 14,
-      "t": 32081,
+      "t": 5610,
       "type": "fetched",
-      "source": "brightwater-cottage-food",
-      "origin": "http://localhost:8081",
-      "url": "http://localhost:8081/ruletrail/tree.json",
-      "bytes": 14076,
-      "ms": 7
+      "source": "fernhill-weekend-markets",
+      "origin": "https://ruletrail-city.pages.dev",
+      "url": "https://ruletrail-city.pages.dev/ruletrail/refs.json",
+      "bytes": 1459,
+      "ms": 58
     },
     {
       "seq": 15,
-      "t": 32081,
-      "type": "fetched",
-      "source": "alder-county-food-code",
-      "origin": "http://[::1]:8082",
-      "url": "http://[::1]:8082/ruletrail/refs.json",
-      "bytes": 2102,
-      "ms": 9
-    },
-    {
-      "seq": 16,
-      "t": 32081,
-      "type": "fetched",
-      "source": "alder-county-food-code",
-      "origin": "http://[::1]:8082",
-      "url": "http://[::1]:8082/ruletrail/authority.json",
-      "bytes": 734,
-      "ms": 8
-    },
-    {
-      "seq": 17,
-      "t": 32082,
-      "type": "index_fetched",
-      "source": "alder-county-food-code",
-      "sections": 25,
-      "top_level": [
-        "preamble",
-        "s1",
-        "s2",
-        "s3",
-        "s4",
-        "s5",
-        "s6"
-      ]
-    },
-    {
-      "seq": 18,
-      "t": 32082,
-      "type": "fetched",
-      "source": "fernhill-weekend-markets",
-      "origin": "http://127.0.0.1:8083",
-      "url": "http://127.0.0.1:8083/ruletrail/refs.json",
-      "bytes": 1459,
-      "ms": 9
-    },
-    {
-      "seq": 19,
-      "t": 32082,
-      "type": "fetched",
-      "source": "fernhill-weekend-markets",
-      "origin": "http://127.0.0.1:8083",
-      "url": "http://127.0.0.1:8083/ruletrail/authority.json",
-      "bytes": 978,
-      "ms": 8
-    },
-    {
-      "seq": 20,
-      "t": 32082,
+      "t": 5610,
       "type": "index_fetched",
       "source": "fernhill-weekend-markets",
       "sections": 21,
@@ -410,28 +374,58 @@
       ]
     },
     {
-      "seq": 21,
-      "t": 32082,
+      "seq": 16,
+      "t": 5623,
+      "type": "fetched",
+      "source": "alder-county-food-code",
+      "origin": "https://ruletrail-county.pages.dev",
+      "url": "https://ruletrail-county.pages.dev/ruletrail/refs.json",
+      "bytes": 2102,
+      "ms": 59
+    },
+    {
+      "seq": 17,
+      "t": 5625,
+      "type": "fetched",
+      "source": "alder-county-food-code",
+      "origin": "https://ruletrail-county.pages.dev",
+      "url": "https://ruletrail-county.pages.dev/ruletrail/tree.json",
+      "bytes": 11216,
+      "ms": 61
+    },
+    {
+      "seq": 18,
+      "t": 5629,
       "type": "fetched",
       "source": "brightwater-cottage-food",
-      "origin": "http://localhost:8081",
-      "url": "http://localhost:8081/ruletrail/refs.json",
+      "origin": "https://ruletrail-state.pages.dev",
+      "url": "https://ruletrail-state.pages.dev/ruletrail/refs.json",
       "bytes": 2526,
-      "ms": 8
+      "ms": 67
     },
     {
-      "seq": 22,
-      "t": 32082,
+      "seq": 19,
+      "t": 5631,
       "type": "fetched",
       "source": "brightwater-cottage-food",
-      "origin": "http://localhost:8081",
-      "url": "http://localhost:8081/ruletrail/authority.json",
+      "origin": "https://ruletrail-state.pages.dev",
+      "url": "https://ruletrail-state.pages.dev/ruletrail/authority.json",
       "bytes": 1149,
-      "ms": 8
+      "ms": 68
     },
     {
-      "seq": 23,
-      "t": 32082,
+      "seq": 20,
+      "t": 5633,
+      "type": "fetched",
+      "source": "brightwater-cottage-food",
+      "origin": "https://ruletrail-state.pages.dev",
+      "url": "https://ruletrail-state.pages.dev/ruletrail/tree.json",
+      "bytes": 14076,
+      "ms": 71
+    },
+    {
+      "seq": 21,
+      "t": 5633,
       "type": "index_fetched",
       "source": "brightwater-cottage-food",
       "sections": 31,
@@ -447,22 +441,48 @@
       ]
     },
     {
+      "seq": 22,
+      "t": 5633,
+      "type": "fetched",
+      "source": "alder-county-food-code",
+      "origin": "https://ruletrail-county.pages.dev",
+      "url": "https://ruletrail-county.pages.dev/ruletrail/authority.json",
+      "bytes": 734,
+      "ms": 68
+    },
+    {
+      "seq": 23,
+      "t": 5633,
+      "type": "index_fetched",
+      "source": "alder-county-food-code",
+      "sections": 25,
+      "top_level": [
+        "preamble",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6"
+      ]
+    },
+    {
       "seq": 24,
-      "t": 32798,
+      "t": 6520,
       "type": "model_call",
       "step": "pick",
       "status": "ok"
     },
     {
       "seq": 25,
-      "t": 32798,
+      "t": 6522,
       "type": "sections_picked",
       "method": "model",
       "count": 3
     },
     {
       "seq": 26,
-      "t": 32799,
+      "t": 6523,
       "type": "section_selected",
       "source": "brightwater-cottage-food",
       "node": "s3.1",
@@ -470,17 +490,17 @@
     },
     {
       "seq": 27,
-      "t": 32817,
+      "t": 6605,
       "type": "fetched",
       "source": "brightwater-cottage-food",
-      "origin": "http://localhost:8081",
-      "url": "http://localhost:8081/ruletrail/sections/s3.1.json",
+      "origin": "https://ruletrail-state.pages.dev",
+      "url": "https://ruletrail-state.pages.dev/ruletrail/sections/s3.1.json",
       "bytes": 547,
-      "ms": 18
+      "ms": 82
     },
     {
       "seq": 28,
-      "t": 32818,
+      "t": 6607,
       "type": "hash_verified",
       "source": "brightwater-cottage-food",
       "node": "s3.1",
@@ -488,7 +508,7 @@
     },
     {
       "seq": 29,
-      "t": 32818,
+      "t": 6607,
       "type": "section_selected",
       "source": "brightwater-cottage-food",
       "node": "s4.3",
@@ -496,17 +516,17 @@
     },
     {
       "seq": 30,
-      "t": 32823,
+      "t": 6692,
       "type": "fetched",
       "source": "brightwater-cottage-food",
-      "origin": "http://localhost:8081",
-      "url": "http://localhost:8081/ruletrail/sections/s4.3.json",
+      "origin": "https://ruletrail-state.pages.dev",
+      "url": "https://ruletrail-state.pages.dev/ruletrail/sections/s4.3.json",
       "bytes": 659,
-      "ms": 5
+      "ms": 85
     },
     {
       "seq": 31,
-      "t": 32823,
+      "t": 6692,
       "type": "hash_verified",
       "source": "brightwater-cottage-food",
       "node": "s4.3",
@@ -514,7 +534,7 @@
     },
     {
       "seq": 32,
-      "t": 32823,
+      "t": 6692,
       "type": "section_selected",
       "source": "fernhill-weekend-markets",
       "node": "s5.1",
@@ -522,17 +542,17 @@
     },
     {
       "seq": 33,
-      "t": 32827,
+      "t": 6757,
       "type": "fetched",
       "source": "fernhill-weekend-markets",
-      "origin": "http://127.0.0.1:8083",
-      "url": "http://127.0.0.1:8083/ruletrail/sections/s5.1.json",
+      "origin": "https://ruletrail-city.pages.dev",
+      "url": "https://ruletrail-city.pages.dev/ruletrail/sections/s5.1.json",
       "bytes": 471,
-      "ms": 4
+      "ms": 65
     },
     {
       "seq": 34,
-      "t": 32827,
+      "t": 6757,
       "type": "hash_verified",
       "source": "fernhill-weekend-markets",
       "node": "s5.1",
@@ -540,7 +560,7 @@
     },
     {
       "seq": 35,
-      "t": 32827,
+      "t": 6758,
       "type": "ref_followed",
       "source": "brightwater-cottage-food",
       "node": "s4.3",
@@ -550,7 +570,7 @@
     },
     {
       "seq": 36,
-      "t": 32828,
+      "t": 6758,
       "type": "section_selected",
       "source": "alder-county-food-code",
       "node": "s3.1",
@@ -558,17 +578,17 @@
     },
     {
       "seq": 37,
-      "t": 32831,
+      "t": 6825,
       "type": "fetched",
       "source": "alder-county-food-code",
-      "origin": "http://[::1]:8082",
-      "url": "http://[::1]:8082/ruletrail/sections/s3.1.json",
+      "origin": "https://ruletrail-county.pages.dev",
+      "url": "https://ruletrail-county.pages.dev/ruletrail/sections/s3.1.json",
       "bytes": 479,
-      "ms": 3
+      "ms": 67
     },
     {
       "seq": 38,
-      "t": 32831,
+      "t": 6825,
       "type": "hash_verified",
       "source": "alder-county-food-code",
       "node": "s3.1",
@@ -576,7 +596,7 @@
     },
     {
       "seq": 39,
-      "t": 32831,
+      "t": 6826,
       "type": "ref_followed",
       "source": "brightwater-cottage-food",
       "node": "s4.3",
@@ -586,7 +606,7 @@
     },
     {
       "seq": 40,
-      "t": 32831,
+      "t": 6826,
       "type": "section_selected",
       "source": "brightwater-cottage-food",
       "node": "s1.3",
@@ -594,17 +614,17 @@
     },
     {
       "seq": 41,
-      "t": 32833,
+      "t": 6896,
       "type": "fetched",
       "source": "brightwater-cottage-food",
-      "origin": "http://localhost:8081",
-      "url": "http://localhost:8081/ruletrail/sections/s1.3.json",
+      "origin": "https://ruletrail-state.pages.dev",
+      "url": "https://ruletrail-state.pages.dev/ruletrail/sections/s1.3.json",
       "bytes": 620,
-      "ms": 2
+      "ms": 70
     },
     {
       "seq": 42,
-      "t": 32833,
+      "t": 6896,
       "type": "hash_verified",
       "source": "brightwater-cottage-food",
       "node": "s1.3",
@@ -612,7 +632,7 @@
     },
     {
       "seq": 43,
-      "t": 32834,
+      "t": 6897,
       "type": "authority_followed",
       "source": "alder-county-food-code",
       "node": "s5.2",
@@ -621,7 +641,7 @@
     },
     {
       "seq": 44,
-      "t": 32834,
+      "t": 6897,
       "type": "section_selected",
       "source": "alder-county-food-code",
       "node": "s5.2",
@@ -629,17 +649,17 @@
     },
     {
       "seq": 45,
-      "t": 32836,
+      "t": 6960,
       "type": "fetched",
       "source": "alder-county-food-code",
-      "origin": "http://[::1]:8082",
-      "url": "http://[::1]:8082/ruletrail/sections/s5.2.json",
+      "origin": "https://ruletrail-county.pages.dev",
+      "url": "https://ruletrail-county.pages.dev/ruletrail/sections/s5.2.json",
       "bytes": 597,
-      "ms": 2
+      "ms": 63
     },
     {
       "seq": 46,
-      "t": 32836,
+      "t": 6960,
       "type": "hash_verified",
       "source": "alder-county-food-code",
       "node": "s5.2",
@@ -647,42 +667,7 @@
     },
     {
       "seq": 47,
-      "t": 32836,
-      "type": "authority_followed",
-      "source": "alder-county-food-code",
-      "node": "s1.2",
-      "declared_by": "alder-county-food-code",
-      "topic": "Which foods may be prepared in a home kitchen"
-    },
-    {
-      "seq": 48,
-      "t": 32836,
-      "type": "section_selected",
-      "source": "alder-county-food-code",
-      "node": "s1.2",
-      "reason": "authority declaration"
-    },
-    {
-      "seq": 49,
-      "t": 32838,
-      "type": "fetched",
-      "source": "alder-county-food-code",
-      "origin": "http://[::1]:8082",
-      "url": "http://[::1]:8082/ruletrail/sections/s1.2.json",
-      "bytes": 571,
-      "ms": 2
-    },
-    {
-      "seq": 50,
-      "t": 32838,
-      "type": "hash_verified",
-      "source": "alder-county-food-code",
-      "node": "s1.2",
-      "hash": "e960cd35aa97d038d4b962b8a4559b899e62f3937a25f90080460180850c0bc7"
-    },
-    {
-      "seq": 51,
-      "t": 32838,
+      "t": 6960,
       "type": "authority_followed",
       "source": "alder-county-food-code",
       "node": "s3.2",
@@ -690,34 +675,69 @@
       "topic": "Food handling and food permits at weekend markets"
     },
     {
-      "seq": 52,
-      "t": 32838,
+      "seq": 48,
+      "t": 6960,
       "type": "section_selected",
       "source": "alder-county-food-code",
       "node": "s3.2",
       "reason": "authority declaration"
     },
     {
-      "seq": 53,
-      "t": 32840,
+      "seq": 49,
+      "t": 7022,
       "type": "fetched",
       "source": "alder-county-food-code",
-      "origin": "http://[::1]:8082",
-      "url": "http://[::1]:8082/ruletrail/sections/s3.2.json",
+      "origin": "https://ruletrail-county.pages.dev",
+      "url": "https://ruletrail-county.pages.dev/ruletrail/sections/s3.2.json",
       "bytes": 492,
-      "ms": 2
+      "ms": 62
     },
     {
-      "seq": 54,
-      "t": 32840,
+      "seq": 50,
+      "t": 7023,
       "type": "hash_verified",
       "source": "alder-county-food-code",
       "node": "s3.2",
       "hash": "677743696e49905bd4f8fd9c3789ffa9459372092051c06775fff52246dade0e"
     },
     {
+      "seq": 51,
+      "t": 7023,
+      "type": "authority_followed",
+      "source": "alder-county-food-code",
+      "node": "s1.2",
+      "declared_by": "alder-county-food-code",
+      "topic": "Which foods may be prepared in a home kitchen"
+    },
+    {
+      "seq": 52,
+      "t": 7023,
+      "type": "section_selected",
+      "source": "alder-county-food-code",
+      "node": "s1.2",
+      "reason": "authority declaration"
+    },
+    {
+      "seq": 53,
+      "t": 7099,
+      "type": "fetched",
+      "source": "alder-county-food-code",
+      "origin": "https://ruletrail-county.pages.dev",
+      "url": "https://ruletrail-county.pages.dev/ruletrail/sections/s1.2.json",
+      "bytes": 571,
+      "ms": 76
+    },
+    {
+      "seq": 54,
+      "t": 7100,
+      "type": "hash_verified",
+      "source": "alder-county-food-code",
+      "node": "s1.2",
+      "hash": "e960cd35aa97d038d4b962b8a4559b899e62f3937a25f90080460180850c0bc7"
+    },
+    {
       "seq": 55,
-      "t": 32841,
+      "t": 7101,
       "type": "conflict_candidates",
       "count": 5,
       "pairs": [
@@ -745,62 +765,70 @@
     },
     {
       "seq": 56,
-      "t": 35094,
+      "t": 9205,
       "type": "model_call",
       "step": "write",
       "status": "ok"
     },
     {
       "seq": 57,
-      "t": 35098,
+      "t": 9208,
       "type": "quote_checked",
       "source": "brightwater-cottage-food",
       "node": "s3.1",
-      "status": "normalized"
+      "status": "exact"
     },
     {
       "seq": 58,
-      "t": 35099,
+      "t": 9208,
       "type": "quote_checked",
       "source": "brightwater-cottage-food",
       "node": "s4.3",
-      "status": "normalized"
+      "status": "exact"
     },
     {
       "seq": 59,
-      "t": 35099,
+      "t": 9208,
       "type": "quote_checked",
-      "source": "alder-county-food-code",
-      "node": "s3.1",
-      "status": "normalized"
+      "source": "fernhill-weekend-markets",
+      "node": "s5.1",
+      "status": "exact"
     },
     {
       "seq": 60,
-      "t": 35099,
+      "t": 9209,
       "type": "quote_checked",
       "source": "alder-county-food-code",
       "node": "s5.2",
-      "status": "normalized"
+      "status": "exact"
     },
     {
       "seq": 61,
-      "t": 35099,
+      "t": 9209,
       "type": "quote_checked",
       "source": "brightwater-cottage-food",
       "node": "s1.3",
-      "status": "normalized"
+      "status": "exact"
     },
     {
       "seq": 62,
-      "t": 35099,
+      "t": 9209,
       "type": "quote_checked",
-      "source": "alder-county-food-code",
-      "node": "s5.2",
-      "status": "normalized"
+      "source": "brightwater-cottage-food",
+      "node": "s1.3",
+      "status": "exact"
     },
     {
       "seq": 63,
-      "t": 35100,
+      "t": 9209,
+      "type": "quote_checked",
+      "source": "alder-county-food-code",
+      "node": "s5.2",
+      "status": "exact"
+    },
+    {
+      "seq": 64,
+      "t": 9209,
       "type": "authority_applied",
       "source": "brightwater-cottage-food",
       "node": "s1.3",
@@ -809,25 +837,26 @@
       "outcome": "one_sided_claim"
     },
     {
-      "seq": 64,
-      "t": 35100,
+      "seq": 65,
+      "t": 9209,
       "type": "answer_submitted",
-      "verified": 4,
+      "verified": 5,
       "unverified": 0,
       "conflicts": 1,
       "status": "answered",
       "cited": [
         "brightwater-cottage-food:s3.1",
         "brightwater-cottage-food:s4.3",
-        "alder-county-food-code:s3.1",
-        "alder-county-food-code:s5.2"
+        "fernhill-weekend-markets:s5.1",
+        "alder-county-food-code:s5.2",
+        "brightwater-cottage-food:s1.3"
       ]
     }
   ],
   "recording": {
     "model": "openai/gpt-oss-120b",
     "router_host": "api.groq.com",
-    "recorded_at": "2026-12-19T04:05:34.697Z",
+    "recorded_at": "2026-12-19T05:01:54.911Z",
     "mode": "fast"
   }
 }
