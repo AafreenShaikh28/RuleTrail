@@ -11,6 +11,7 @@ import { relationApplies } from "../verification/authority.js";
 import { tokenize } from "../retrieval/bm25.js";
 
 export const MAX_CANDIDATES = 6;
+const MAX_NOTE = 200;
 
 const onTopic = (title, topic) => {
   const words = new Set(tokenize(topic));
@@ -26,25 +27,47 @@ export function conflictCandidates(read, session, asOf = new Date().toISOString(
     if (!byPublisher.has(record.publisher_id)) byPublisher.set(record.publisher_id, []);
     byPublisher.get(record.publisher_id).push(record);
   }
-  const pairs = new Map();
-  for (const [publisherId, authority] of Object.entries(session.authorities())) {
-    for (const relation of authority.relations || []) {
-      const named = [relation.scope_sections?.length > 0, relation.target_sections?.length > 0];
-      const own = (byPublisher.get(publisherId) || []).filter((r) => named[0] || onTopic(r.title, relation.topic || ""));
-      const other = (byPublisher.get(relation.target_publisher) || []).filter((r) => named[1] || onTopic(r.title, relation.topic || ""));
-      for (const a of own) {
-        for (const b of other) {
-          if (!relationApplies(relation, a.section_id, relation.target_publisher, b.section_id, asOf)) continue;
-          const key = [`${a.source}:${a.section_id}`, `${b.source}:${b.section_id}`].sort().join("|");
-          const declaration = `${publisherId} declares that it ${relation.type === "overrides" ? "overrides" : "defers to"} ${relation.target_publisher}${relation.topic ? ` on "${relation.topic}"` : ""}`;
-          const found = pairs.get(key);
-          if (found) { if (!found.declaration.includes(declaration)) found.declaration += `; ${declaration}`; continue; }
-          pairs.set(key, { a: { source: a.source, section_id: a.section_id }, b: { source: b.source, section_id: b.section_id },
-            topic: relation.topic || "", declaration, specific: named[0] + named[1] });
+  // One group per relation, ordered without regard to which index happened to load first:
+  // "overrides" first, then relations that name sections on more sides, then those that
+  // name fewer sections, then publisher id and the order in the publisher's file.
+  const relations = Object.entries(session.authorities())
+    .flatMap(([publisherId, authority]) => (authority.relations || []).map((relation, index) => {
+      const scope = relation.scope_sections?.length || 0, target = relation.target_sections?.length || 0;
+      return { publisherId, relation, index, named: [scope > 0, target > 0], sides: (scope > 0) + (target > 0), combinations: (scope || 1) * (target || 1) };
+    }))
+    .sort((x, y) => (y.relation.type === "overrides") - (x.relation.type === "overrides")
+      || y.sides - x.sides || x.combinations - y.combinations
+      || (x.publisherId < y.publisherId ? -1 : x.publisherId > y.publisherId ? 1 : x.index - y.index));
+  const pairs = new Map(); // every pair once, in the group of the first relation that names it
+  const groups = relations.map(({ publisherId, relation, named }) => {
+    const group = [];
+    const topic = relation.topic || "";
+    const own = (byPublisher.get(publisherId) || []).filter((r) => named[0] || onTopic(r.title, topic));
+    const other = (byPublisher.get(relation.target_publisher) || []).filter((r) => named[1] || onTopic(r.title, topic));
+    const declaration = `${publisherId} declares that it ${relation.type === "overrides" ? "overrides" : "defers to"} ${relation.target_publisher}${topic ? ` on "${topic}"` : ""}`;
+    const note = typeof relation.note === "string" ? relation.note.replace(/\s+/g, " ").trim().slice(0, MAX_NOTE) : "";
+    for (const a of own) {
+      for (const b of other) {
+        if (!relationApplies(relation, a.section_id, relation.target_publisher, b.section_id, asOf)) continue;
+        const key = [`${a.source}:${a.section_id}`, `${b.source}:${b.section_id}`].sort().join("|");
+        const found = pairs.get(key);
+        if (found) {
+          if (!found.declaration.includes(declaration)) found.declaration += `; ${declaration}`;
+          if (note && !found.note) found.note = note;
+          continue;
         }
+        const pair = { a: { source: a.source, section_id: a.section_id }, b: { source: b.source, section_id: b.section_id },
+          topic, declaration, ...(note ? { note } : {}) };
+        pairs.set(key, pair);
+        group.push(pair);
       }
     }
+    return group;
+  });
+  // Round-robin, so a relation naming many sections cannot crowd out the others.
+  const chosen = [];
+  for (let round = 0; chosen.length < MAX_CANDIDATES && groups.some((g) => g.length > round); round += 1) {
+    for (const group of groups) if (group.length > round && chosen.length < MAX_CANDIDATES) chosen.push(group[round]);
   }
-  return [...pairs.values()].sort((x, y) => y.specific - x.specific).slice(0, MAX_CANDIDATES)
-    .map(({ specific, ...pair }) => pair);
+  return chosen;
 }

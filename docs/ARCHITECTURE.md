@@ -139,7 +139,9 @@ side was read, Fast mode reads the named sections on the other side (`overrides`
 first). Their references and declarations are not followed. A source not allowed, or a
 used-up budget, becomes a gap, and each read is logged as `authority_followed`.
 
-Step 5 makes declared conflicts harder to miss. It uses the same `applies` test as
+Step 5 makes declared conflicts harder to miss. The six places are shared round-robin across
+relations, `overrides` first, so one relation that names many sections cannot crowd out the
+others. A relation's `note` goes to the model with its pair. It uses the same `applies` test as
 `resolveAuthority` (`src/fast/conflictCandidates.js`) and logs a `conflict_candidates`
 event. The prompt names only the two sections and the topic, not which publisher claims
 authority. The model reports a conflict only if the provisions disagree, with an exact

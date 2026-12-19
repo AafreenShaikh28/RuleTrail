@@ -25,12 +25,12 @@ const ANSWER_RULES = `Shape: {"status":"answered|partial|not_found|needs_clarifi
 - At most 12 claims, 5 conflicts, 6 gaps.`;
 
 // pairs: sections a publisher's authority declaration names together (conflictCandidates).
-const PAIRS_RULE = `Pairs to check for disagreement are listed after the sections. For each pair: if the two provisions disagree, add a conflict with an exact quote from each; if they agree, leave it out.`;
+const PAIRS_RULE = `Pairs to check for disagreement are listed after the sections. For each pair: if the two provisions disagree, add a conflict with an exact quote from each; if they agree, leave it out. A note is what one publisher claims, not a ruling: still report the disagreement.`;
 
 export function writeMessages(question, sections, pairs = []) {
-  // Compact: which two sections, and the topic the declaration names. Who claims priority
-  // is left out on purpose: the model must not decide which rule wins.
-  const listed = pairs.map(({ a, b, topic }) => ({ a: `${a.source} ${a.section_id}`, b: `${b.source} ${b.section_id}`, topic }));
+  // Compact: which two sections, the topic the declaration names and the publisher's own
+  // note, if any. The model must not decide which rule wins; code reports who claims priority.
+  const listed = pairs.map(({ a, b, topic, note }) => ({ a: `${a.source} ${a.section_id}`, b: `${b.source} ${b.section_id}`, topic, ...(note ? { note } : {}) }));
   return [
     { role: "system", content: `RuleTrail Fast mode. STEP: write
 ${RULES}
