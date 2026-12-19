@@ -134,6 +134,10 @@ runtime:
  answer card
 ```
 
+Step 3 understands near-miss ids such as `§1.3`, `1.3` or `state:s1.3`
+(`src/fast/picks.js`), but only ids that exist in an allowed source count. What it could not
+read is logged as `rejected` on the `sections_picked` event.
+
 After step 4, when a relation in force names sections on both sides and a section on one
 side was read, Fast mode reads the named sections on the other side (`overrides` relations
 first). Their references and declarations are not followed. A source not allowed, or a

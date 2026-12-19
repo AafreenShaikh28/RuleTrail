@@ -30,9 +30,12 @@ export function describeEvent(e, names = RAW_NAMES) {
     case "ref_needs_consent": return `Reference ${e.ref}${where} needs consent for ${names.source(e.target_source)}`;
     case "authority_followed": return `Authority declaration by ${names.source(e.declared_by)}${e.topic ? ` (“${e.topic}”)` : ""}: also reading ${names.node(e.source, e.node)}`;
     case "ref_unresolved": return `Reference ${e.ref}${where} is unresolved`;
-    case "sections_picked": return e.method === "model"
-      ? `The model picked ${e.count} sections`
-      : `Keyword ranking (BM25) picked ${e.count} sections${e.reason ? `, because ${e.reason}` : ""}`;
+    case "sections_picked": {
+      const unread = e.rejected?.length ? `. Not recognised: ${e.rejected.map((r) => [r.source, r.section_id].filter(Boolean).join(" ") || "(empty)").join("; ")}` : "";
+      return (e.method === "model"
+        ? `The model picked ${e.count} sections`
+        : `Keyword ranking (BM25) picked ${e.count} sections${e.reason ? `, because ${e.reason}` : ""}`) + unread;
+    }
     case "model_call": {
       const step = { pick: "choose sections", write: "write the answer", repair: "repair the answer" }[e.step] || e.step;
       if (e.status === "retry") return `Model provider busy (HTTP ${e.http}); retrying: ${step}`;

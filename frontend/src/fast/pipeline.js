@@ -9,14 +9,33 @@ import { ANSWER_SCHEMA } from "../actions/answerSchema.js";
 import { buildVerifiedAnswer } from "../actions/ruletrailActions.js";
 import { pickMessages, repairMessages, writeMessages } from "./prompts.js";
 import { conflictCandidates } from "./conflictCandidates.js";
+import { MAX_PICKS, validPicks } from "./picks.js";
 import { relationApplies } from "../verification/authority.js";
 
 export const FAST_BUDGET = 16; // up to 12 picked sections, the rest for references
-export const MAX_PICKS = 12;
 const FALLBACK_PICKS = 8;
 export const CONSENT_REASON = "These rulebooks may each regulate your question. Fast mode reads only the sections it picks from them.";
 
 const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+// At most max characters, ending at a sentence if one ends in time, else after a whole word.
+const MIN_SUMMARY = ANSWER_SCHEMA.properties.summary.minLength;
+export function clipSummary(value, max = ANSWER_SCHEMA.properties.summary.maxLength) {
+  const full = typeof value === "string" ? value.trim() : "";
+  if (full.length <= max) return full;
+  let end = 0;
+  // A sentence end is followed by a space, so "Section 5.2" is not one.
+  for (const match of full.matchAll(/[.?!]["'”’)]*(?=\s|$)/g)) {
+    const at = match.index + match[0].length;
+    if (at > max) break;
+    if (at >= MIN_SUMMARY) end = at;
+  }
+  if (end) return full.slice(0, end);
+  const head = full.slice(0, max); // one character is needed for the "…"
+  const space = head.search(/\s\S*$/);
+  return `${(space > 0 ? head.slice(0, space) : head.slice(0, max - 1)).trimEnd()}…`;
+}
+
 const list = (value) => (Array.isArray(value) ? value : []);
 
 // Drop whatever does not fit the answer schema. Quotes are never shortened or edited.
@@ -32,7 +51,7 @@ export function cleanDraft(draft) {
   const gaps = list(draft?.gaps).map((g) => text(g, 300)).filter((g) => g.length >= 3).slice(0, 6);
   return {
     status: ANSWER_SCHEMA.properties.status.enum.includes(draft?.status) ? draft.status : "partial",
-    summary: text(draft?.summary, 800), claims, conflicts, gaps,
+    summary: clipSummary(draft?.summary), claims, conflicts, gaps,
   };
 }
 
@@ -54,16 +73,6 @@ export function keywordPicks(question, session, allowed, limit = FALLBACK_PICKS)
     .map(({ node }) => ({ source, section_id: node.id, title: node.title, text: node.summary })));
   return new Bm25Index(documents).search(question, { limit })
     .map(({ source, section_id }) => ({ source, section_id, reason: "keyword match" }));
-}
-
-function validPicks(reply, session, allowed) {
-  const seen = new Set();
-  return list(reply?.sections).filter((p) => {
-    const key = `${p?.source}:${p?.section_id}`;
-    if (!allowed.includes(p?.source) || !session.indexes.get(p.source).nodes.has(p.section_id) || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).slice(0, MAX_PICKS);
 }
 
 // Sections an authority declaration names across from a section already read, so that both
@@ -181,9 +190,9 @@ export async function runFast({ question, sources, session, events, answers, cli
 
   // 3. Pick sections (model call 1), or rank the outlines by keywords.
   onStage("Choosing which sections to read (model call 1 of 2).");
-  let picks = [], why = "";
+  let picks = [], rejected = [], why = "";
   try {
-    picks = validPicks(await call("pick", pickMessages(asked, allowed.map((id) => session.indexSummary(id)), MAX_PICKS), "Choosing sections"), session, allowed);
+    ({ picks, rejected } = validPicks(await call("pick", pickMessages(asked, allowed.map((id) => session.indexSummary(id)), MAX_PICKS), "Choosing sections"), session, allowed));
     if (!picks.length) why = "the model named no section that exists";
   } catch (error) {
     why = error.message;
@@ -193,7 +202,7 @@ export async function runFast({ question, sources, session, events, answers, cli
     stats.fallback = true;
     picks = keywordPicks(asked, session, allowed);
   }
-  events.add("sections_picked", { method, count: picks.length, ...(why ? { reason: why } : {}) });
+  events.add("sections_picked", { method, count: picks.length, ...(why ? { reason: why } : {}), ...(rejected.length ? { rejected } : {}) });
   if (!picks.length) return noAnswer("No section of the allowed rulebooks matched the question. Try different words.");
 
   // 4. Read, then follow references one level deep, all inside the budget.
