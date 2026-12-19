@@ -9,7 +9,7 @@
 [![Conformance](https://img.shields.io/badge/conformance-Stage%201%20PASS-2F6B45?style=for-the-badge)](docs/conformance/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-8C93A8?style=for-the-badge)](LICENSE)
 
-[Try it](#try-it-in-30-seconds) · [Example](#what-it-does) · [How it works](#how-it-works) · [What's verified](#what-is-verified-and-what-is-model-written) · [Run locally](#run-it-locally) · [Publish your own rulebook](#publisher-cli-make-your-own-rulebook-site)
+[Try it](#try-it-in-30-seconds) · [Example](#what-it-does) · [How it works](#how-it-works) · [What's verified](#what-is-verified-and-what-is-model-written) · [Results](#evaluation) · [Run locally](#run-it-locally) · [Publish your own rulebook](#publisher-cli-make-your-own-rulebook-site)
 
 ![RuleTrail answer page](docs/images/hero.png)
 
@@ -108,6 +108,22 @@ Both use the same retrieval, hash checks, quote checks and authority rules. Deta
 | Whether two declared provisions disagree | Model | Nothing on its own; both quotes are shown |
 | Which rule takes priority | Publishers' own declarations | What each publisher claims, not a legal finding |
 
+## Evaluation
+
+24 hand-written questions over the synthetic corpus ([eval/questions.json](eval/questions.json)): single-section, multi-section, conflict, cross-reference and unanswerable, scored by [eval/evaluate.mjs](eval/evaluate.mjs).
+
+| | Keyword baseline (BM25, top 5) | **RuleTrail Fast mode** (`openai/gpt-oss-120b`, Groq free tier) |
+| --- | --- | --- |
+| Right sections found (recall) | 0.74 | **0.95** |
+| Every right section found | 0.67 | **0.90** |
+| Precision of what it cites | 0.20 | **0.81** |
+| Declared conflicts reported | 0.33 | **0.67** |
+| Says "not found" when the sources don't answer | 0.00 | **1.00** (3 of 3) |
+| Sections downloaded per question | 58 (all) | **4.75** |
+| Model calls per question | none | 2 |
+
+RuleTrail's recall counts only sections cited with a verified quote. All 24 questions finished with 2 model calls each; one fell back to keyword picks. It missed the conflict on one of the three questions that involve one (q13, "which permits do I need?"), and it found one of the two right sections on q12 and q19. One run on one model: results vary between runs and models. Raw results: [run](eval/runs/groq-gpt-oss-120b.json), [scores](eval/results/groq-gpt-oss-120b.json), [baseline](eval/results/baseline_bm25_k5.json).
+
 ## Conformance
 
 All four live sites pass the challenge's official checker ([cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web), `conformance/check_site.mjs`): published files, HTTPS and CORS, and the page check. The page runs its agent network, asks before the irreversible source-access action and before contacting a partner, and sends the visitor's key only to the model router. Reports: [docs/conformance/](docs/conformance/).
@@ -144,11 +160,9 @@ The browser test uses a scripted test router, not a model, so it needs no key.
 </details>
 
 <details>
-<summary><b>Evaluation harness</b></summary>
+<summary><b>Run the evaluation</b></summary>
 
-24 hand-written questions over the synthetic corpus ([eval/questions.json](eval/questions.json)), covering single-section, multi-section, conflict, cross-reference and unanswerable questions, scored by [eval/evaluate.mjs](eval/evaluate.mjs). The keyword baseline ([results](eval/results/baseline_bm25_k5.json)) downloads all 58 sections, finds 74% of the right ones, catches 33% of conflicts and never says "not found".
-
-To score RuleTrail with your own model:
+Reproduce the [evaluation](#evaluation) with your own model:
 
 ```bash
 export RT_EVAL_BASE_URL=<router URL>  RT_EVAL_MODEL=<model id>  RT_EVAL_API_KEY=<your key>
