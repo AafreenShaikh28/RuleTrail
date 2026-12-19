@@ -121,6 +121,9 @@ runtime:
     │                                       real, BM25 over titles and summaries (top 8)
  4. read, follow references once    code    hash-checked, budget 16; a reference into a
     │                                       source not allowed becomes a gap
+    read the other side of           code    declarations that name sections on both sides;
+    declared relations                       same budget, allowed sources only, one level
+    │
  5. find conflict candidates        code    pairs of read sections that a publisher's
     │                                       authority declaration names together (≤6)
  6. write the answer                MODEL   JSON in the submit_answer shape; the pairs are
@@ -131,7 +134,14 @@ runtime:
  answer card
 ```
 
-Step 5 makes declared conflicts harder to miss. It uses the same `applies` test as
+After step 4, when a relation in force names sections on both sides and a section on one
+side was read, Fast mode reads the named sections on the other side (`overrides` relations
+first). Their references and declarations are not followed. A source not allowed, or a
+used-up budget, becomes a gap, and each read is logged as `authority_followed`.
+
+Step 5 makes declared conflicts harder to miss. The six places are shared round-robin across
+relations, `overrides` first, so one relation that names many sections cannot crowd out the
+others. A relation's `note` goes to the model with its pair. It uses the same `applies` test as
 `resolveAuthority` (`src/fast/conflictCandidates.js`) and logs a `conflict_candidates`
 event. The prompt names only the two sections and the topic, not which publisher claims
 authority. The model reports a conflict only if the provisions disagree, with an exact

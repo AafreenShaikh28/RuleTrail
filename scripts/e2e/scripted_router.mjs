@@ -170,7 +170,8 @@ function draftAnswer(evidence) {
     const e = evidence.find((x) => x.source === source && x.section_id === section_id);
     return e ? { source, section_id, quote: e.quote } : null;
   };
-  const claims = evidence.map((e) => ({ text: `${e.title} (${e.source} ${e.section_id}) applies to this question.`, citations: [cite(e.source, e.section_id)] }));
+  // An answer keeps at most 12 claims, so leave room for the planted one.
+  const claims = evidence.slice(0, 11).map((e) => ({ text: `${e.title} (${e.source} ${e.section_id}) applies to this question.`, citations: [cite(e.source, e.section_id)] }));
   // PLANTED: a misquotation the scripted "model" keeps, to test the browser's re-check.
   if (evidence.some((e) => e.source === "brightwater-cottage-food")) {
     claims.push({ text: "There is no limit on cottage food sales at markets.", citations: [{ source: "brightwater-cottage-food", section_id: "s4.3", quote: PLANTED_QUOTE }] });

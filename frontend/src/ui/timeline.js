@@ -28,6 +28,7 @@ export function describeEvent(e, names = RAW_NAMES) {
     case "budget_exhausted": return `Budget used up; not read:${where}`;
     case "ref_followed": return `Followed ${e.ref}${where} → ${names.node(e.target_source, e.target_node)}`;
     case "ref_needs_consent": return `Reference ${e.ref}${where} needs consent for ${names.source(e.target_source)}`;
+    case "authority_followed": return `Authority declaration by ${names.source(e.declared_by)}${e.topic ? ` (“${e.topic}”)` : ""}: also reading ${names.node(e.source, e.node)}`;
     case "ref_unresolved": return `Reference ${e.ref}${where} is unresolved`;
     case "sections_picked": return e.method === "model"
       ? `The model picked ${e.count} sections`

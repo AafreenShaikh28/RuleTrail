@@ -1,3 +1,5 @@
+import { disputesOf } from "../verification/disputed.js";
+
 // Export the verified answer card. Built only from the answer and event records,
 // which never contain the visitor's API key or settings.
 export function answerToJSON(answer, events) {
@@ -11,7 +13,10 @@ export function answerToMarkdown(answer, sources) {
   const cite = (c) => `> "${c.quote}"\n> — ${label(c.source)}, §${c.section_id.replace(/^s/, "")}${c.pages ? `, p. ${c.pages[0]}` : ""} (${c.verified ? `verified: ${c.verification}` : `NOT verified: ${c.verification}`})`;
   const lines = [`# RuleTrail answer`, "", `**Question:** ${answer.question}`, "", `**Status:** ${answer.status}`, "", answer.summary, ""];
   lines.push("## Verified claims", "");
-  for (const claim of answer.claims.filter((c) => c.verified)) lines.push(`- ${claim.text}`, "", ...claim.citations.map(cite), "");
+  for (const claim of answer.claims.filter((c) => c.verified)) {
+    const disputes = disputesOf(claim, answer.conflicts).map((c) => c.topic);
+    lines.push(`- ${claim.text}${disputes.length ? ` **(Disputed: see conflict "${disputes.join('", "')}")**` : ""}`, "", ...claim.citations.map(cite), "");
+  }
   const unverified = answer.claims.filter((c) => !c.verified);
   if (unverified.length) {
     lines.push("## Not verified", "");
