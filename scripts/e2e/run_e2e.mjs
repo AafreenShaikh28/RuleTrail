@@ -135,6 +135,7 @@ async function scenarioAllow(browser) {
     return {
       status: c.querySelector(".answer-head .badge")?.textContent,
       verifiedCitations: c.querySelectorAll(".claims .citation.is-verified").length,
+      disputed: [...c.querySelectorAll(".key-points .claim-disputed a")].map((e) => c.querySelector(e.getAttribute("href")) ? e.closest("li").dataset.cite : "broken link"),
       unverifiedClaims: [...c.querySelectorAll(".unverified li .claim-text")].map((e) => e.textContent),
       unverifiedBadges: [...c.querySelectorAll(".unverified .badge.bad")].map((e) => e.textContent),
       outcome: c.querySelector(".conflict-radar .authority-outcome")?.textContent,
@@ -163,6 +164,7 @@ async function scenarioAllow(browser) {
   check("A: answer card shows verified citations", card.verifiedCitations >= 4, `${card.verifiedCitations} verified`);
   check("A: the planted misquote is shown as unverified", card.unverifiedClaims.some((t) => t.includes("no limit")) && card.unverifiedBadges.some((b) => b.includes("NOT found")), card.unverifiedBadges.join("; "));
   check("A: conflict radar shows the declared one-sided claim", /one publisher claims priority/.test(card.outcome || ""), card.outcome);
+  check("A: only the key points citing the conflict's sections are marked disputed", [...card.disputed].sort().join(" ") === "alder-county-food-code:s5.2 brightwater-cottage-food:s1.3", card.disputed.join(" "));
   check("A: gap is listed", card.gaps.some((g) => g.includes("Sales tax")));
   check("A: citations can open their source", card.openButtons >= 4, `${card.openButtons} buttons`);
   check("A: map marks cited sections", map.cited.length >= 4, map.cited.join(" "));

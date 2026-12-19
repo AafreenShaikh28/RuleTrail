@@ -2,6 +2,7 @@
 // verified, gaps. Everything shown comes from the answer object built by submit_answer,
 // which re-verified every quote in code. Badges never come from the model's own wording.
 import { el } from "./dom.js";
+import { disputesOf } from "../verification/disputed.js";
 
 const STATUS_TEXT = { answered: "Answered", partial: "Partly answered", not_found: "Not found in the sources", needs_clarification: "Needs clarification" };
 const VERIFICATION_TEXT = {
@@ -102,6 +103,15 @@ function citationLine(citation, { sources, onOpenSource }) {
   ];
 }
 
+// Shown on a key point that cites one side of an unresolved conflict. The quote is real,
+// but another publisher says otherwise, so the point must not read as settled.
+function disputedMark(claim, conflicts) {
+  if (!disputesOf(claim, conflicts).length) return null;
+  return el("p", { class: "claim-disputed" },
+    el("a", { class: "badge warn", href: "#conflicts" }, el("span", { "aria-hidden": "true", text: "! " }), "Disputed: see conflict"),
+    " Cites a section that another publisher's rule disagrees with.");
+}
+
 // What one publisher declares about priority, for the line under its provision.
 function declarationLine(authority, sourceId, sources) {
   const own = (authority.declarations || []).filter((d) => d.declared_by === sourceId);
@@ -185,6 +195,7 @@ export function renderAnswerCard(container, answer, { sources, onOpenSource, onE
   const verified = answer.claims.filter((c) => c.verified);
   const unverified = answer.claims.filter((c) => !c.verified);
   const unresolved = answer.conflicts.filter((c) => !c.authority?.resolved).length;
+  const disputed = verified.filter((c) => disputesOf(c, answer.conflicts).length).length;
   const { headline, rest } = splitSummary(answer.summary);
   // Three counts at a glance, each a link to its section when there is one.
   const tile = (tone, icon, word, count, href) => el("li", { class: `count-tile tile-${count ? tone : "none"}` },
@@ -216,10 +227,11 @@ export function renderAnswerCard(container, answer, { sources, onOpenSource, onE
         answer.conflicts.length === 1 ? "Where the rulebooks disagree" : `Where the rulebooks disagree (${answer.conflicts.length})`),
       answer.conflicts.map((c) => conflictView(c, sources, onOpenSource))) : null,
     el("section", { class: "key-points", "aria-labelledby": "claims-verified" },
-      el("h3", { id: "claims-verified", text: `Key points (${verified.length} verified)` }),
+      el("h3", { id: "claims-verified", text: `Key points (${verified.length} verified${disputed ? `, ${disputed} disputed` : ""})` }),
       verified.length
         ? el("ol", { class: "claims" }, verified.map((c) => el("li", { class: "key-point", tabindex: "-1", "data-cite": keys(c), style: colourOf(sources, c.citations[0]?.source) },
           el("p", { class: "claim-text", text: c.text }),
+          disputedMark(c, answer.conflicts),
           c.citations.flatMap((cit) => citationLine(cit, { sources, onOpenSource })))))
         : el("p", { class: "empty", text: "No claim could be verified." })),
     // Always open: unverified claims stay visible (they cannot be collapsed away).

@@ -208,6 +208,7 @@ body[data-state="active"] :is(.question-bar, .ask-form) { gap: 8px; }
 .key-point { padding: 4px 0 4px 12px; border-left: 3px solid var(--source, var(--hairline)); border-radius: 0; }
 .key-point:focus-visible { outline-offset: 4px; }
 .claim-text { margin: 0; font-weight: 600; }
+.claim-disputed { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .claim-meta { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); color: var(--text-muted); }
 .ok-mark { color: var(--ok); font-weight: 700; }
 .cite-source { color: var(--text-muted); }
